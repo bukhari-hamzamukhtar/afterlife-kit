@@ -1,0 +1,13 @@
+{
+  "name": "afterlife-kit-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "test": "npm run test -w @afterlife/kit",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build -w khata && npm run build -w rollcall",
+    "dev:khata": "npm run dev -w khata",
+    "dev:rollcall": "npm run dev -w rollcall"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "typecheck-before-finishing",
+      "description": "Before the agent ends a turn, typecheck every workspace. A failure starts another turn so the agent fixes it.",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "npm run typecheck --silent" },
+      "timeout": 180
+    }
+  ]
+}
