@@ -35,8 +35,8 @@ one syncs first, so that I never argue with my own records.
 
 ## Requirement 3: Local store
 
-**User story:** As a tutor in a basement classroom, I want marking attendance to work instantly with no signal,
-so that I can keep teaching.
+**User story:** As a hiker on a ridge with no signal, I want my check-in to save instantly with no network,
+so that I can keep moving.
 
 ### Acceptance criteria
 1. WHEN the app writes a change THE SYSTEM SHALL persist the operation to IndexedDB and update in-memory state

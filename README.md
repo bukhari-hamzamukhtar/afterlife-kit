@@ -18,7 +18,7 @@ Sync safely when a signal returns, on any number of phones, in any order.
 ## Why
 
 Across much of the world, the people who most need small digital tools (corner shopkeepers,
-neighbourhood tutors, small schools) work through daily power cuts and patchy mobile data. Most web apps
+hikers and field teams) work through daily power cuts and patchy mobile data. Most web apps
 show a spinner, lose the form, or refuse to open. Afterlife Kit flips the default: **the device is the
 source of truth, and the network is optional.**
 

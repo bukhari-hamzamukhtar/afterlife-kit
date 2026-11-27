@@ -14,7 +14,7 @@ This project was built spec-first with Kiro. Everything referenced here is in [`
 ## Steering: three documents that set the rules
 | File | What it fixed |
 | --- | --- |
-| `steering/product.md` | Who it is for (shopkeepers and tutors on unreliable networks), the two proof apps, and the rule that apps may only use the kit's public API |
+| `steering/product.md` | Who it is for (shopkeepers and field groups on unreliable networks), the two proof apps, and the rule that apps may only use the kit's public API |
 | `steering/tech.md` | The data model, with no deviation allowed: an append-only op log, an HLC encoded as a fixed-width string, and per-field LWW. It also required every merge law to have a fast-check property |
 | `steering/structure.md` | Where pure logic vs side effects live, and what an app is allowed to contain |
 
