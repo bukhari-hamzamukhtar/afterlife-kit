@@ -74,10 +74,29 @@ That is exactly the user this kit exists for: the helper whose phone was offline
 ops' logical clocks. The design said to key batches by **server arrival time**, and the property test made the gap
 impossible to miss. After the fix, the same property runs 150 random histories on every save.
 
+### …and a third, in the second app
+Ghost Trail's safety rules were specced in EARS (`specs/ghost-trail/requirements.md`, requirement 4) and implemented by
+Kiro in one headless run, together with seven properties from the design. All seven passed. Three more properties
+written straight from the requirement text then failed at once:
+
+```
+checkpoints: CP0 at 11:00, CP1 at 12:00. Hiker checks in at CP0 at 11:00, on time.
+now = 11:12 → reported "overdue". (Rule: overdue only after CP1's ETA + 15 min grace.)
+```
+
+The implementation measured lateness from the last check-in, so a hiker would be flagged 15 minutes after every
+check-in. A property derived from the requirement, not from the implementation, is what caught it.
+
+## Credits: spending a small budget well
+The whole build ran on Kiro's free tier. Every headless run got one spec phase, the cheapest capable model, and a
+prompt that named exact files and told the agent not to read anything else. The specs and steering did the thinking,
+so the cheap models only had to type.
+
 ## Kiro and human review
 Kiro generated the task plan and the first implementation of every sync-core module. Review against the spec, driven
 by the property tests above, then rewrote the relay, sync engine and parts of the store (tasks 10.1–10.4 in
-`tasks.md`). The UI kit and both apps were built against the design's API contract in parallel.
+`tasks.md`). The UI kit and both apps were built against the design's API contract in parallel. Ghost Trail's
+logic (task 1 of its spec) was written by Kiro; the property-test review fixed it (task 4).
 
 ## Hooks: automation that guarded the agent
 | Hook | Trigger | What it does |

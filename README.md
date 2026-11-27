@@ -9,7 +9,7 @@
 Write on the device first. Keep working through dead networks and blackouts.
 Sync safely when a signal returns, on any number of phones, in any order.
 
-[Ledger After Dark](https://afterlife-ledger.vercel.app) · [Roll Call](https://afterlife-rollcall.vercel.app) · Built with [Kiro](https://kiro.dev) for Kiroween 2026 (Skeleton Crew)
+[Ledger After Dark](https://afterlife-ledger.vercel.app) · [Ghost Trail](https://afterlife-trail.vercel.app) · Built with [Kiro](https://kiro.dev) for Kiroween 2026 (Skeleton Crew)
 
 </div>
 
@@ -31,7 +31,7 @@ source of truth, and the network is optional.**
 | `store/` | IndexedDB operation log + instant in-memory view. Every write is local and synchronous to the user |
 | `sync/` | Outbox, push/pull with backoff, `online`-event resync, cross-tab BroadcastChannel |
 | `server/` | A ~100-line stateless relay for Vercel Functions + Vercel Blob. Free tier is enough |
-| `react/` | `useCollection`, `useDoc`, `useMutate`, `useSyncStatus` hooks + the Wisp UI kit: Ghost Mode banner, sync pill, QR device-linking, sheets, page transitions |
+| `react/` | `useCollection`, `useDoc`, `useMutate`, `useSyncStatus`, `useSpaces` hooks + UI kit: Ghost Mode banner, sync pill, QR device-linking, space switcher, light/dark theme, sheets, page transitions, jump-scare transitions and alarms, and a swappable mascot slot |
 
 An app built on the kit is just **a schema, some screens, a theme and some copy.** No sync code.
 
@@ -42,11 +42,19 @@ A credit ledger for small shops. Customers, credit given, payments received, liv
 monthly collection, and a one-tap WhatsApp reminder. Link a helper's phone with a QR code; both can write
 offline and the books still agree.
 
-### 2. Roll Call (`apps/rollcall`)
-Attendance and monthly fees for tutors and small schools. Tap-to-mark tiles, batches, a monthly attendance
-calendar per student, and a fee tracker that shows who still owes.
+### 2. Ghost Trail (`apps/trail`)
+Safety check-ins for groups in places with no signal: hikers, field teams, search volunteers. Plan checkpoints
+with ETAs, check in offline with GPS ("OK", "need help", "turned back"), and watch the party's trails on a field
+map that needs no tiles or network. Miss a checkpoint by 15 minutes and you turn **overdue**: a bat swarm and a red
+alarm on every phone that has synced, including the emergency contact's at home. Every check-in spreads whenever
+*any* phone in the party catches a signal.
 
-Same kit, different domain, different look. The only difference is tokens in `theme.css`.
+The overdue rules are a pure module with 10 fast-check properties (`apps/trail/test`).
+
+### Two apps, one kit
+Same storage, sync, relay, spaces, Ghost Mode, share links, theming and transitions. Different domain, data model,
+screens, mascot (Wisp the ghost vs. Nyx the bat), typeface, palette and jump-scare. Both have light and dark modes,
+a desktop layout, and multiple spaces (shops / trips) per device.
 
 ## Run it
 
@@ -54,7 +62,7 @@ Same kit, different domain, different look. The only difference is tokens in `th
 npm install
 npm test               # unit + fast-check property tests for the sync core
 npm run dev:ledger     # http://localhost:5173
-npm run dev:rollcall
+npm run dev:trail      # http://localhost:5174
 ```
 
 Deploy each app to Vercel with its root directory set to `apps/<name>` and a Vercel Blob store connected

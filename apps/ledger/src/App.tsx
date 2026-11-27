@@ -24,6 +24,7 @@ import {
   useSpaces,
   SpaceSwitcher,
   ThemeToggle,
+  ScareTransitions,
 } from "@afterlife/kit";
 
 /* ---------------- schema ---------------- */
@@ -121,6 +122,7 @@ export function App() {
         </div>
       </header>
       <GhostModeBanner />
+      <ScareTransitions route={route} character="ghost" />
       <PageTransition route={route}>
         {customerParams ? (
           <CustomerScreen id={customerParams.id!} />

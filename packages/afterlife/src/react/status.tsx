@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { useAfterlife, useOnline, useSyncStatus } from "./provider";
 import { Sheet, useToast } from "./ui";
-import { Wisp, type WispMood } from "./Wisp";
+import { Mascot } from "./scare";
+import type { WispMood } from "./Wisp";
 
 export interface StatusCopy {
   offlineTitle: string;
@@ -46,7 +47,7 @@ export function GhostModeBanner({ copy = defaultCopy }: { copy?: StatusCopy }) {
           exit={{ opacity: 0, height: 0, marginBottom: 0 }}
           transition={{ type: "spring", stiffness: 300, damping: 30 }}
         >
-          <Wisp mood="offline" size={46} followPointer={false} />
+          <Mascot mood="offline" size={46} followPointer={false} />
           <div>
             <b>{copy.offlineTitle}</b>
             <span className="al-sub">{copy.offlineBody(status.pending)}</span>
@@ -89,7 +90,7 @@ export function SyncPill() {
         whileTap={{ scale: 0.94 }}
         layout
       >
-        <Wisp mood={moodFor(state, online)} size={26} followPointer={false} />
+        <Mascot mood={moodFor(state, online)} size={26} followPointer={false} />
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={label}
@@ -151,7 +152,7 @@ export function ShareSpace({ open, onClose }: { open: boolean; onClose: () => vo
             animate={{ opacity: 1, scale: 1, rotate: 0 }}
           />
         ) : (
-          <Wisp mood="syncing" size={80} />
+          <Mascot mood="syncing" size={80} />
         )}
       </div>
       <button className="al-btn al-btn--block" onClick={copy}>

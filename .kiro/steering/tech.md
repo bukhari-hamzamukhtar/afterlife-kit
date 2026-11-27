@@ -29,5 +29,5 @@ inclusion: always
 
 ## Commands
 - `npm test` — run kit tests (unit + property-based).
-- `npm run dev:ledger` / `npm run dev:rollcall` — run an app.
+- `npm run dev:ledger` / `npm run dev:trail` — run an app.
 - `npm run build` — build both apps.

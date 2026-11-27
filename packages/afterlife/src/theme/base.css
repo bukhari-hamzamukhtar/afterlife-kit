@@ -688,3 +688,68 @@ body,
 :root[data-theme="light"] .al-wisp {
   filter: drop-shadow(0 6px 12px rgba(60, 40, 20, 0.22));
 }
+
+/* ---------- scares ---------- */
+.al-scare {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  overflow: hidden;
+}
+.al-scare-dim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, transparent 0%, rgba(0, 0, 0, 0.85) 75%);
+}
+:root[data-theme="light"] .al-scare-dim {
+  background: radial-gradient(circle at 50% 45%, transparent 0%, rgba(40, 20, 60, 0.45) 75%);
+}
+.al-alarm {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow: hidden;
+  background: rgba(10, 0, 4, 0.78);
+  backdrop-filter: blur(4px);
+}
+.al-alarm-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(255, 40, 60, 0.15), rgba(200, 0, 30, 0.75));
+  pointer-events: none;
+}
+.al-alarm--calm .al-alarm-flash {
+  background: radial-gradient(circle, rgba(120, 200, 255, 0.1), rgba(40, 90, 200, 0.5));
+}
+.al-alarm-card {
+  position: relative;
+  z-index: 2;
+  width: min(420px, 100%);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 24px 20px 20px;
+  border-radius: 28px;
+  background: var(--bg-2);
+  border: 1px solid color-mix(in srgb, var(--danger) 55%, var(--line));
+  box-shadow: 0 30px 80px -20px rgba(255, 30, 60, 0.45);
+}
+.al-alarm-card h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.al-alarm-body {
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.al-bat {
+  --bat-body: #4a4170;
+}

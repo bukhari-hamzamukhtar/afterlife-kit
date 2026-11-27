@@ -11,7 +11,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { Route } from "./router";
-import { Wisp, type WispMood } from "./Wisp";
+import { Mascot } from "./scare";
+import type { WispMood } from "./Wisp";
 
 /* ------------------------------------------------------------------ */
 /* Atmosphere: drifting fog + film grain                               */
@@ -232,7 +233,7 @@ export function EmptyState({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1 }}
     >
-      <Wisp mood={mood} size={96} />
+      <Mascot mood={mood} size={96} />
       <strong>{title}</strong>
       <div>{children}</div>
     </motion.div>
@@ -298,7 +299,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             exit={{ opacity: 0, y: -20, x: "-50%", scale: 0.95 }}
             transition={{ type: "spring", stiffness: 420, damping: 30 }}
           >
-            <Wisp mood={toast.mood} size={30} followPointer={false} />
+            <Mascot mood={toast.mood} size={30} followPointer={false} />
             {toast.text}
           </motion.div>
         )}
@@ -376,7 +377,7 @@ export function Summoning({ label, once = false }: { label: string; once?: boole
               animate={{ y: 0, opacity: 1, scale: 1 }}
               transition={{ type: "spring", stiffness: 120, damping: 12 }}
             >
-              <Wisp mood="happy" size={110} followPointer={false} />
+              <Mascot mood="happy" size={110} followPointer={false} />
             </motion.div>
             <motion.div
               style={{ fontFamily: "var(--font-display)", fontSize: 34, letterSpacing: 1 }}

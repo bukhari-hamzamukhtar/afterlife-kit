@@ -31,3 +31,6 @@ export { Wisp } from "./react/Wisp";
 export { Atmosphere, Fab, PageTransition, Sheet, Segmented, TabBar, EmptyState, StaggerList, ToastProvider, useToast, CountUp, Summoning } from "./react/ui";
 export { useRoute, navigate, match } from "./react/router";export { ThemeToggle, useTheme, setThemeMode, type ThemeMode } from "./react/theme";
 export { SpaceSwitcher } from "./react/spaces";
+export { Bat } from "./react/Bat";
+export { Mascot, MascotProvider, ScareTransitions, ScareAlarm, type ScareCharacter } from "./react/scare";
+export type { WispMood, WispProps } from "./react/Wisp";

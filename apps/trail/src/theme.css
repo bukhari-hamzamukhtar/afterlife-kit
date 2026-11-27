@@ -1,0 +1,275 @@
+/* Ghost Trail: a forest at night, lit by moonlight and one campfire. Only tokens are overridden. */
+:root {
+  --bg: #070b10;
+  --bg-2: #0f1a24;
+  --surface: rgba(170, 210, 255, 0.05);
+  --surface-2: rgba(170, 210, 255, 0.1);
+  --line: rgba(170, 210, 255, 0.12);
+  --ink: #e8f2ff;
+  --muted: #8aa2b8;
+  --accent: #7cc8ff;
+  --accent-ink: #04121f;
+  --accent-text: #7cc8ff;
+  --accent-2: #ff7a45;
+  --danger: #ff4d5e;
+  --good: #6ee7a8;
+  --fog: rgba(124, 200, 255, 0.1);
+  --font-display: "Special Elite", "Courier New", monospace;
+  --bat-body: #4a4170;
+  --bat-wing: #2f2a48;
+  --bat-belly: #6a5f98;
+  --bat-eye: #fff4c2;
+}
+:root[data-theme="light"] {
+  --bg: #eef3f6;
+  --bg-2: #dde8ee;
+  --surface: rgba(20, 60, 90, 0.05);
+  --surface-2: rgba(20, 60, 90, 0.1);
+  --line: rgba(20, 60, 90, 0.14);
+  --ink: #13202b;
+  --muted: #5b7182;
+  --accent: #7cc8ff;
+  --accent-ink: #04121f;
+  --accent-text: #1e6fae;
+  --accent-2: #e8602a;
+  --danger: #d8283b;
+  --good: #188a55;
+  --fog: rgba(140, 170, 200, 0.22);
+}
+
+.status-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 26px;
+  border: 1px solid var(--line);
+  background: radial-gradient(130% 140% at 100% 0%, rgba(124, 200, 255, 0.18), transparent 60%), var(--surface);
+  margin-bottom: 14px;
+}
+.status-card h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.15;
+  margin: 0 0 4px;
+}
+.status-card.alert {
+  border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+  background: radial-gradient(130% 140% at 100% 0%, rgba(255, 77, 94, 0.28), transparent 60%), var(--surface);
+}
+.member {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.member.overdue,
+.member.help {
+  border-color: color-mix(in srgb, var(--danger) 65%, transparent);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+.dot-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: #0a0f14;
+  position: relative;
+  flex: none;
+}
+.chip {
+  font-size: 12px;
+  font-weight: 750;
+  padding: 5px 10px;
+  border-radius: 99px;
+  white-space: nowrap;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.chip.on-track {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.chip.finished,
+.chip.safe-out {
+  color: var(--good);
+  background: color-mix(in srgb, var(--good) 15%, transparent);
+}
+.chip.overdue,
+.chip.help {
+  color: #fff;
+  background: var(--danger);
+}
+.member .al-sub {
+  white-space: normal;
+}
+.progress-dots {
+  display: flex;
+  gap: 5px;
+  margin-top: 7px;
+}
+.progress-dots span {
+  width: 18px;
+  height: 5px;
+  border-radius: 9px;
+  background: var(--line);
+}
+.map-card {
+  position: relative;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: radial-gradient(120% 90% at 50% 0%, var(--bg-2), var(--bg));
+}
+.map-card svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px 0 8px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 650;
+  cursor: pointer;
+}
+.legend button[aria-pressed="true"] {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+.legend i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.status-pick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.status-pick button {
+  min-height: 74px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 750;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.status-pick button span {
+  font-size: 22px;
+}
+.status-pick button[aria-pressed="true"].ok {
+  background: color-mix(in srgb, var(--good) 22%, transparent);
+  border-color: var(--good);
+}
+.status-pick button[aria-pressed="true"].help {
+  background: color-mix(in srgb, var(--danger) 25%, transparent);
+  border-color: var(--danger);
+}
+.status-pick button[aria-pressed="true"].turned-back {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-color: var(--accent);
+}
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.who button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px 0 6px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 700;
+  cursor: pointer;
+}
+.who button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+.who i {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 800;
+  color: #0a0f14;
+}
+.cp-row {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.cp-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  background: color-mix(in srgb, var(--accent-2) 22%, transparent);
+  color: var(--accent-2);
+}
+.swatches {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.swatches button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  cursor: pointer;
+}
+.swatches button[aria-pressed="true"] {
+  border-color: var(--ink);
+}
+
+@media (min-width: 900px) {
+  .map-card {
+    max-width: 620px;
+    margin: 0 auto;
+  }
+  .legend {
+    justify-content: center;
+  }
+}

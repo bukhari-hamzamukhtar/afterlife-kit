@@ -15,7 +15,7 @@ packages/afterlife/          the skeleton kit (the reusable part)
   src/theme/                 base CSS tokens; apps override tokens, never component internals
   test/                      vitest unit tests and fast-check property tests
 apps/ledger/                 App 1: Ledger After Dark (credit ledger)
-apps/rollcall/               App 2: Roll Call (attendance + fees)
+apps/trail/                  App 2: Ghost Trail (group safety check-ins)
 .kiro/                       steering, specs and hooks used to build this repo
 ```
 
