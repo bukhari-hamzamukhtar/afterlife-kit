@@ -1,0 +1,214 @@
+/* Roll Call: a moonlit schoolyard. Only tokens are overridden. */
+:root {
+  --bg: #071312;
+  --bg-2: #0d2422;
+  --surface: rgba(170, 255, 235, 0.05);
+  --surface-2: rgba(170, 255, 235, 0.1);
+  --line: rgba(170, 255, 235, 0.12);
+  --ink: #e9fffa;
+  --muted: #8fb8b0;
+  --accent: #6ff7d0;
+  --accent-ink: #032019;
+  --accent-2: #8aa8ff;
+  --danger: #ff7a8a;
+  --good: #6ff7d0;
+  --fog: rgba(111, 247, 208, 0.1);
+
+  --wisp-body: #e6fff8;
+  --wisp-shade: #9fdccd;
+  --wisp-ink: #0d2b26;
+  --wisp-blush: #ffb0c8;
+
+  --present: #6ff7d0;
+  --absent: #ff7a8a;
+  --late: #ffd36e;
+}
+
+.day-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+.day-head .al-grow {
+  text-align: center;
+}
+.day-title {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1;
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+.chip {
+  position: relative;
+  flex: none;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 650;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] {
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+.chip .chip-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  z-index: -1;
+}
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 24px;
+  background: radial-gradient(130% 140% at 0% 0%, rgba(111, 247, 208, 0.18), transparent 60%), var(--surface);
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.summary .counts {
+  display: flex;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.summary .counts b {
+  display: block;
+  font-size: 20px;
+  color: var(--ink);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+.tile {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1 / 1.05;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  padding: 12px;
+  cursor: pointer;
+  text-align: left;
+  isolation: isolate;
+}
+.tile .tile-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.tile .tile-name {
+  font-weight: 700;
+  line-height: 1.15;
+  word-break: break-word;
+}
+.tile .tile-status {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.tile .tile-mark {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.tile[data-status="present"] {
+  color: #032019;
+}
+.tile[data-status="late"] {
+  color: #2a1d00;
+}
+.tile[data-status="absent"] {
+  color: #2b0007;
+}
+.progress {
+  height: 12px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.progress > div {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.cal span {
+  aspect-ratio: 1;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 650;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+}
+.cal .present {
+  background: var(--present);
+  color: #032019;
+}
+.cal .absent {
+  background: var(--absent);
+  color: #2b0007;
+}
+.cal .late {
+  background: var(--late);
+  color: #2a1d00;
+}
+.fee-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.paid-badge {
+  font-size: 12px;
+  font-weight: 750;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(111, 247, 208, 0.15);
+  color: var(--accent);
+}
+.unpaid-badge {
+  font-size: 12px;
+  font-weight: 750;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(255, 122, 138, 0.14);
+  color: var(--absent);
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  cursor: pointer;
+  font-weight: 600;
+}

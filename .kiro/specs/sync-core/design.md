@@ -76,3 +76,77 @@ Because `merge` is a join (commutative, associative, idempotent), moving ops in 
 ## Error handling
 - Network errors never surface as blocking dialogs; they set status `error` and Wisp shows a calm message.
 - A corrupt op from the relay is skipped (validated with `validateOp`) and counted, never thrown into the UI.
+
+## Public API contract (the React layer in src/react is already written against this — match it exactly)
+
+```ts
+// core/types.ts
+export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+export type Doc<T extends Record<string, Json> = Record<string, Json>> = T & { id: string };
+
+// store/store.ts
+export interface Store {
+  ready: Promise<void>;               // resolves after ops are loaded from IndexedDB and state is materialized
+  device: string;                     // stable per-database device id (persisted in meta)
+  put(collection: string, doc: string, fields: Record<string, Json>): Promise<Op[]>;
+  remove(collection: string, doc: string): Promise<Op[]>;          // sets _deleted = true
+  query(collection: string): Doc[];                                  // excludes deleted docs
+  get(collection: string, doc: string): Doc | undefined;             // undefined if deleted
+  subscribe(fn: () => void): () => void;                             // arrow-bound, safe to pass unbound
+  version(): number;                                                 // arrow-bound; increments on every change
+  onLocalOps(fn: (ops: Op[]) => void): () => void;                   // fires after a local put/remove
+  ingest(ops: Op[]): Promise<number>;                                // remote ops; skips invalid/known; returns # new
+  outbox(): Op[];                                                    // local ops not yet acked by the relay
+  pendingCount(): number;
+  ack(ids: string[]): Promise<void>;
+  getMeta(key: string): Promise<Json | undefined>;
+  setMeta(key: string, value: Json): Promise<void>;
+  close(): void;
+}
+export function createStore(opts: { name: string; now: () => number; idb?: IDBFactory }): Store;
+
+// sync/engine.ts
+export type SyncState = "offline" | "syncing" | "synced" | "error";
+export interface SyncStatus { state: SyncState; pending: number; lastSyncedAt: number | null }
+export interface SyncEngine {
+  start(): void; stop(): void;
+  nudge(): void;                      // debounced (500 ms) sync after a local write
+  syncNow(): Promise<void>;
+  status(): SyncStatus;               // arrow-bound; same object reference until something changes
+  subscribe(fn: () => void): () => void;  // arrow-bound
+}
+export function createSyncEngine(opts: {
+  store: Store; relay: RelayAdapter; space: string;
+  intervalMs?: number; isOnline?: () => boolean; now?: () => number;
+}): SyncEngine;
+
+// sync/relay.ts
+export interface RelayAdapter {
+  push(space: string, ops: Op[]): Promise<void>;
+  pull(space: string, cursor: number): Promise<{ ops: Op[]; cursor: number }>;
+}
+export function httpRelay(url: string): RelayAdapter;           // GET url?space&cursor, POST url {space, ops}
+export function memoryRelay(): RelayAdapter;                     // for tests: in-memory, same overlap semantics
+
+// sync/tabs.ts
+export function tabChannel(name: string, store: Store): { close(): void }; // no-op if BroadcastChannel missing
+
+// sync/space.ts
+export function isValidSpace(s: string): boolean;                // 22-64 chars of [A-Za-z0-9_-]
+export function resolveSpace(app: string): string;               // ?space= wins (then removed from the URL via
+                                                                 // history.replaceState); else localStorage
+                                                                 // "afterlife:<app>:space"; else new id. Persists it.
+
+// server/relay.ts  (import path "@afterlife/kit/server")
+export interface BlobLike {
+  put(key: string, body: string): Promise<void>;
+  list(prefix: string): Promise<string[]>;                       // keys
+  get(key: string): Promise<string>;
+}
+export function handleSync(req: Request, blob: BlobLike, now?: () => number): Promise<Response>;
+export function createSyncHandler(blob?: BlobLike): (req: Request) => Promise<Response>;
+// default BlobLike is built from @vercel/blob (put with access "public", addRandomSuffix false; list with prefix and
+// pagination; get by fetching the blob url). Responses are JSON with CORS headers.
+```
+
+`src/index.ts` re-exports: everything above except the server, plus `newId` from core/ids, and all of `src/react/*`.

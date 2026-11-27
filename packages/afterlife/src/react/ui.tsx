@@ -1,0 +1,365 @@
+import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "motion/react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Route } from "./router";
+import { Wisp, type WispMood } from "./Wisp";
+
+/* ------------------------------------------------------------------ */
+/* Atmosphere: drifting fog + film grain                               */
+/* ------------------------------------------------------------------ */
+export function Atmosphere() {
+  return (
+    <>
+      <div className="al-fog" aria-hidden />
+      <div className="al-grain" aria-hidden />
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Page transitions: content slides through a fog sweep                */
+/* ------------------------------------------------------------------ */
+export function PageTransition({ route, children }: { route: Route; children: ReactNode }) {
+  const reduce = useReducedMotion() ?? false;
+  const dir = route.direction || 1;
+  return (
+    <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+      <motion.main
+        key={route.path}
+        custom={dir}
+        variants={{
+          enter: (d: number) =>
+            reduce ? { opacity: 0 } : { opacity: 0, x: 48 * d, filter: "blur(8px)", scale: 0.985 },
+          center: { opacity: 1, x: 0, filter: "blur(0px)", scale: 1 },
+          exit: (d: number) =>
+            reduce ? { opacity: 0 } : { opacity: 0, x: -36 * d, filter: "blur(10px)", scale: 0.985 },
+        }}
+        initial="enter"
+        animate="center"
+        exit="exit"
+        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+        style={{ position: "relative" }}
+      >
+        {children}
+      </motion.main>
+    </AnimatePresence>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Bottom sheet with drag-to-dismiss                                   */
+/* ------------------------------------------------------------------ */
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            className="al-scrim"
+            onClick={onClose}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={id}
+            className="al-sheet"
+            initial={{ y: "100%", x: "-50%" }}
+            animate={{ y: 0, x: "-50%" }}
+            exit={{ y: "100%", x: "-50%" }}
+            transition={{ type: "spring", stiffness: 380, damping: 36 }}
+            drag="y"
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={(_: unknown, info: PanInfo) => {
+              if (info.offset.y > 120 || info.velocity.y > 600) onClose();
+            }}
+          >
+            <div className="al-sheet-handle" />
+            <h3 id={id}>{title}</h3>
+            {children}
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Segmented control with a sliding thumb                              */
+/* ------------------------------------------------------------------ */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { value: T; label: ReactNode }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  const layoutId = useId();
+  return (
+    <div className="al-seg" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+          {o.value === value && (
+            <motion.span
+              layoutId={layoutId}
+              className="al-seg-thumb"
+              transition={{ type: "spring", stiffness: 500, damping: 38 }}
+            />
+          )}
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Tab bar with gliding highlight                                      */
+/* ------------------------------------------------------------------ */
+export function TabBar({
+  tabs,
+  active,
+  onSelect,
+}: {
+  tabs: { id: string; label: string; icon: ReactNode }[];
+  active: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <nav className="al-tabbar" aria-label="Main">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          className="al-tab"
+          aria-current={t.id === active ? "page" : undefined}
+          onClick={() => onSelect(t.id)}
+        >
+          {t.id === active && (
+            <motion.span
+              layoutId="al-tab-glow"
+              className="al-tab-glow"
+              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+            />
+          )}
+          <motion.span animate={{ y: t.id === active ? -1 : 0, scale: t.id === active ? 1.1 : 1 }}>
+            {t.icon}
+          </motion.span>
+          {t.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Empty state                                                          */
+/* ------------------------------------------------------------------ */
+export function EmptyState({
+  title,
+  children,
+  mood = "sleepy",
+}: {
+  title: string;
+  children?: ReactNode;
+  mood?: WispMood;
+}) {
+  return (
+    <motion.div
+      className="al-empty"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.1 }}
+    >
+      <Wisp mood={mood} size={96} />
+      <strong>{title}</strong>
+      <div>{children}</div>
+    </motion.div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Stagger list                                                         */
+/* ------------------------------------------------------------------ */
+export function StaggerList({ children }: { children: ReactNode[] }) {
+  return (
+    <motion.ul
+      className="al-list"
+      initial="hidden"
+      animate="show"
+      variants={{ show: { transition: { staggerChildren: 0.04 } } }}
+    >
+      <AnimatePresence initial={false}>
+        {children.map((c, i) => (
+          <motion.li
+            key={(c as { key?: string } | null)?.key ?? i}
+            layout
+            variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
+            exit={{ opacity: 0, x: -30, transition: { duration: 0.2 } }}
+          >
+            {c}
+          </motion.li>
+        ))}
+      </AnimatePresence>
+    </motion.ul>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Toasts                                                               */
+/* ------------------------------------------------------------------ */
+interface Toast {
+  id: number;
+  text: string;
+  mood: WispMood;
+}
+const ToastCtx = createContext<(text: string, mood?: WispMood) => void>(() => {});
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toast, setToast] = useState<Toast | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const show = useCallback((text: string, mood: WispMood = "happy") => {
+    clearTimeout(timer.current);
+    setToast({ id: Date.now(), text, mood });
+    timer.current = setTimeout(() => setToast(null), 2600);
+  }, []);
+  return (
+    <ToastCtx.Provider value={show}>
+      {children}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key={toast.id}
+            className="al-toast"
+            role="status"
+            initial={{ opacity: 0, y: -30, x: "-50%", scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, x: "-50%", scale: 1 }}
+            exit={{ opacity: 0, y: -20, x: "-50%", scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 420, damping: 30 }}
+          >
+            <Wisp mood={toast.mood} size={30} followPointer={false} />
+            {toast.text}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </ToastCtx.Provider>
+  );
+}
+
+export const useToast = () => useContext(ToastCtx);
+
+/* ------------------------------------------------------------------ */
+/* Animated number                                                      */
+/* ------------------------------------------------------------------ */
+export function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (reduce) {
+      setShown(value);
+      return;
+    }
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / 650);
+      const e = 1 - Math.pow(1 - k, 4);
+      setShown(a + (value - a) * e);
+      if (k < 1) raf = requestAnimationFrame(step);
+      else from.current = value;
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, reduce]);
+  return <>{format(Math.round(shown))}</>;
+}
+
+/* ------------------------------------------------------------------ */
+/* Summoning: intro curtain — Wisp rises, the title glows, fog parts    */
+/* ------------------------------------------------------------------ */
+export function Summoning({ label, once = false }: { label: string; once?: boolean }) {
+  const reduce = useReducedMotion() ?? false;
+  const [show, setShow] = useState(() => {
+    if (!once) return true;
+    try {
+      return sessionStorage.getItem("al-summoned") !== "1";
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    if (!once || !show) return;
+    try {
+      sessionStorage.setItem("al-summoned", "1");
+    } catch {
+      /* private mode */
+    }
+    const t = setTimeout(() => setShow(false), reduce ? 300 : 1500);
+    return () => clearTimeout(t);
+  }, [once, show, reduce]);
+
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          className="al-curtain"
+          style={{ display: "grid", placeItems: "center", pointerEvents: "auto" }}
+          initial={{ opacity: 1 }}
+          exit={{ opacity: 0, filter: "blur(12px)", transition: { duration: 0.6 } }}
+        >
+          <div style={{ display: "grid", justifyItems: "center", gap: 14 }}>
+            <motion.div
+              initial={reduce ? false : { y: 60, opacity: 0, scale: 0.6 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              transition={{ type: "spring", stiffness: 120, damping: 12 }}
+            >
+              <Wisp mood="happy" size={110} followPointer={false} />
+            </motion.div>
+            <motion.div
+              style={{ fontFamily: "var(--font-display)", fontSize: 34, letterSpacing: 1 }}
+              initial={reduce ? false : { opacity: 0, letterSpacing: "12px", filter: "blur(8px)" }}
+              animate={{ opacity: 1, letterSpacing: "1px", filter: "blur(0px)" }}
+              transition={{ delay: 0.25, duration: 0.8 }}
+            >
+              {label}
+            </motion.div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
