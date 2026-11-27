@@ -2,12 +2,15 @@
   "name": "afterlife-kit-monorepo",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "test": "npm run test -w @afterlife/kit",
+    "test": "npm run test -w @afterlife/kit && npm run test -w trail",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "build": "npm run build -w ledger && npm run build -w rollcall",
+    "build": "npm run build -w ledger && npm run build -w trail",
     "dev:ledger": "npm run dev -w ledger",
-    "dev:rollcall": "npm run dev -w rollcall"
+    "dev:trail": "npm run dev -w trail"
   }
 }
