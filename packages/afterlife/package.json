@@ -7,13 +7,17 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./server": "./src/server/relay.ts",
+    "./server": {
+      "types": "./src/server/relay.ts",
+      "default": "./dist/relay.mjs"
+    },
     "./theme.css": "./src/theme/base.css",
     "./vite": "./src/server/vite.ts"
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:server": "esbuild src/server/relay.ts --bundle --platform=node --format=esm --target=node20 --external:@vercel/blob --outfile=dist/relay.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^0.27.3",
