@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
+import { loadSample } from "./sample";
 import {
   CountUp,
   EmptyState,
+  Fab,
   GhostModeBanner,
   PageTransition,
   Sheet,
@@ -111,7 +113,7 @@ export function App() {
       <header className="al-topbar">
         <h1 className="al-brand">
           Roll Call
-          <small>attendance &amp; fees, even in the dead zone</small>
+          <small>attendance &amp; fees · even in dead zones</small>
         </h1>
         <SyncPill />
       </header>
@@ -249,7 +251,10 @@ function TodayScreen() {
       )}
 
       {visible.length === 0 ? (
-        <EmptyState title="An empty classroom">Add your students. Tap a name to mark them — it works with zero signal.</EmptyState>
+        <EmptyState title="An empty classroom">
+          Add your students. Tap a name to mark them — it works with zero signal.
+          <SampleButton />
+        </EmptyState>
       ) : (
         <>
           <p className="al-sub" style={{ margin: "0 0 10px" }}>
@@ -295,11 +300,29 @@ function TodayScreen() {
         </>
       )}
 
-      <motion.button className="al-fab" onClick={() => setAdding(true)} whileTap={{ scale: 0.92 }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 400, damping: 20, delay: 0.2 }}>
-        + Student
-      </motion.button>
+      <Fab onClick={() => setAdding(true)}>+ Student</Fab>
       <AddStudent open={adding} onClose={() => setAdding(false)} defaultBatch={filter.batch} />
     </>
+  );
+}
+
+function SampleButton() {
+  const { put } = useMutate();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      className="al-btn"
+      style={{ marginTop: 14 }}
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        await loadSample(put);
+        toast("A class has been summoned");
+      }}
+    >
+      {busy ? "Summoning…" : "Try it with a sample class"}
+    </button>
   );
 }
 

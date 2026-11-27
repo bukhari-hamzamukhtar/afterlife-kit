@@ -1,8 +1,10 @@
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
+import { loadSample } from "./sample";
 import {
   CountUp,
   EmptyState,
+  Fab,
   GhostModeBanner,
   PageTransition,
   Segmented,
@@ -187,6 +189,7 @@ function HomeScreen() {
       {customers.length === 0 ? (
         <EmptyState title="No souls on the books">
           Add your first customer. It saves instantly, even with no signal.
+          <SampleButton />
         </EmptyState>
       ) : list.length === 0 ? (
         <EmptyState title="Nobody by that name" mood="error">
@@ -205,7 +208,7 @@ function HomeScreen() {
                   <span className="al-sub">{ago(b?.last ?? 0)}</span>
                 </span>
                 <span className={`al-money ${bal > 0 ? "owe" : bal < 0 ? "advance" : "settled"}`}>
-                  {bal === 0 ? "Settled" : fmt(bal)}
+                  {!b ? "New" : bal === 0 ? "Settled" : fmt(bal)}
                   {bal < 0 && <span className="al-sub"> adv</span>}
                 </span>
               </button>
@@ -214,19 +217,29 @@ function HomeScreen() {
         </StaggerList>
       )}
 
-      <motion.button
-        className="al-fab"
-        onClick={() => setAdding(true)}
-        whileTap={{ scale: 0.92 }}
-        whileHover={{ y: -2 }}
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ type: "spring", stiffness: 400, damping: 20, delay: 0.2 }}
-      >
-        + Customer
-      </motion.button>
+      <Fab onClick={() => setAdding(true)}>+ Customer</Fab>
       <AddCustomer open={adding} onClose={() => setAdding(false)} />
     </>
+  );
+}
+
+function SampleButton() {
+  const { put } = useMutate();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      className="al-btn"
+      style={{ marginTop: 14 }}
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        await loadSample(put);
+        toast("A shop's ledger has been summoned");
+      }}
+    >
+      {busy ? "Summoning…" : "Try it with a sample shop"}
+    </button>
   );
 }
 

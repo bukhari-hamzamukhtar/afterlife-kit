@@ -1,10 +1,14 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { afterlifeDevRelay } from "@afterlife/kit/vite";
 
 export default defineConfig({
+  server: { port: 5173, strictPort: true, host: true },
+  resolve: { dedupe: ["react", "react-dom", "motion"] },
   plugins: [
     react(),
+    afterlifeDevRelay(),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg"],

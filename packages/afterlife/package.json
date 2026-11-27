@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./server": "./src/server/relay.ts",
-    "./theme.css": "./src/theme/base.css"
+    "./theme.css": "./src/theme/base.css",
+    "./vite": "./src/server/vite.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -20,18 +21,18 @@
     "qrcode": "^1.5.4"
   },
   "peerDependencies": {
-    "motion": "^11.11.0",
-    "react": "^18.3.1"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "motion": "^11.11.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "@types/qrcode": "^1.5.6",
-    "@types/react": "^19.3.3",
+    "@types/react": "^18.3.32",
     "fake-indexeddb": "^6.2.8",
     "fast-check": "^4.11.0",
-    "motion": "^14.14.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@types/react-dom": "^18.3.1"
   }
 }

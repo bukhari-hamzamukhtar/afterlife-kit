@@ -1,18 +1,8 @@
-import { encode, decode, compare, compareEncoded, Hlc } from "./hlc";
+import { encode, decode, compare, compareEncoded, type Hlc } from "./hlc.ts";
+import type { Json, Op } from "./types.ts";
 
-// Json type for operation values
-export type Json = null | number | string | boolean | Json[] | { [key: string]: Json };
-
-// Operation type
-export type Op = {
-  id: string;
-  hlc: string;
-  device: string;
-  collection: string;
-  doc: string;
-  field: string;
-  value: Json;
-};
+// Re-export for convenience
+export type { Json, Op };
 
 // Compare two operations by (hlc, device, id) tuple
 export const compareOps = (a: Op, b: Op): number => {

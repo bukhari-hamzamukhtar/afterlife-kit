@@ -85,6 +85,7 @@ export function Wisp({ mood = "idle", size = 120, followPointer = true, classNam
         rx="30"
         ry="4"
         fill="var(--wisp-shadow, rgba(0,0,0,.35))"
+        initial={{ rx: 30, opacity: 0.5 }}
         animate={reduce ? undefined : { rx: [30, 24, 30], opacity: [0.5, 0.3, 0.5] }}
         transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
       />
@@ -93,6 +94,7 @@ export function Wisp({ mood = "idle", size = 120, followPointer = true, classNam
         <motion.path
           d={SKIRT_A}
           fill={`url(#body-${gid})`}
+          initial={{ d: SKIRT_A }}
           animate={reduce ? undefined : { d: [SKIRT_A, SKIRT_B, SKIRT_A] }}
           transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
         />
@@ -160,6 +162,7 @@ export function Wisp({ mood = "idle", size = 120, followPointer = true, classNam
             cy="74"
             rx="5"
             fill="var(--wisp-ink, #241b45)"
+            initial={{ ry: 5 }}
             animate={reduce ? { ry: 6 } : { ry: [4, 7, 4] }}
             transition={{ duration: 0.8, repeat: Infinity }}
           />

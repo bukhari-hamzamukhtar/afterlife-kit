@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import type { Route } from "./router";
 import { Wisp, type WispMood } from "./Wisp";
 
@@ -76,7 +77,7 @@ export function Sheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <>
@@ -109,7 +110,29 @@ export function Sheet({
           </motion.div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Floating action button (portalled so page transitions never move it) */
+/* ------------------------------------------------------------------ */
+export function Fab({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return createPortal(
+    <motion.button
+      className="al-fab"
+      onClick={onClick}
+      whileTap={{ scale: 0.92 }}
+      whileHover={{ y: -2 }}
+      initial={{ scale: 0, rotate: -8 }}
+      animate={{ scale: 1, rotate: 0 }}
+      exit={{ scale: 0 }}
+      transition={{ type: "spring", stiffness: 400, damping: 20, delay: 0.15 }}
+    >
+      {children}
+    </motion.button>,
+    document.body,
   );
 }
 
@@ -249,7 +272,7 @@ const ToastCtx = createContext<(text: string, mood?: WispMood) => void>(() => {}
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const show = useCallback((text: string, mood: WispMood = "happy") => {
     clearTimeout(timer.current);
     setToast({ id: Date.now(), text, mood });

@@ -515,3 +515,32 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* rows: stacked title/subtitle, numbers never wrap */
+.al-grow > span {
+  display: block;
+}
+.al-money {
+  white-space: nowrap;
+}
+.al-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.al-banner > div {
+  min-width: 0;
+}
+.al-banner .al-sub,
+.al-card .al-sub,
+.al-empty .al-sub,
+p.al-sub {
+  white-space: normal;
+}
+.al-shell {
+  overflow-x: clip;
+}
+
+a.al-btn {
+  text-decoration: none;
+}

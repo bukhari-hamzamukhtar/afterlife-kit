@@ -88,6 +88,8 @@
 }
 
 .ledger-line {
+  width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -154,4 +156,12 @@
   background: #1f3d2a;
   color: #9ff5b8;
   border-color: #2f6b45;
+}
+
+.ledger-line .al-iconbtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex: none;
+  color: var(--muted);
 }
