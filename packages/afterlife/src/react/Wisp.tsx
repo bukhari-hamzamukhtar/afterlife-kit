@@ -195,6 +195,7 @@ export function Wisp({ mood = "idle", size = 120, followPointer = true, classNam
         [0, 1, 2].map((i) => (
           <motion.text
             key={i}
+            aria-hidden
             x="96"
             y="30"
             fontSize={10 + i * 3}

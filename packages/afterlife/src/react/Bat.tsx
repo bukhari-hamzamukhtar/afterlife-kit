@@ -119,6 +119,7 @@ export function Bat({ mood = "idle", size = 120, className, title }: WispProps) 
         [0, 1, 2].map((i) => (
           <motion.text
             key={i}
+            aria-hidden
             x="20"
             y="30"
             fontSize={10 + i * 3}
