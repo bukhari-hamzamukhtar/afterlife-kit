@@ -544,3 +544,147 @@ p.al-sub {
 a.al-btn {
   text-decoration: none;
 }
+
+/* ---------- light theme (the kit's default daylight palette; apps override tokens) ---------- */
+:root[data-theme="light"] {
+  --bg: #f7f4ff;
+  --bg-2: #ebe4ff;
+  --surface: rgba(60, 30, 140, 0.045);
+  --surface-2: rgba(60, 30, 140, 0.085);
+  --line: rgba(60, 30, 140, 0.13);
+  --ink: #1d1638;
+  --muted: #6b6390;
+  --accent: #5fd63a;
+  --accent-ink: #0f2108;
+  --accent-text: #2f8a14;
+  --fog: rgba(150, 110, 255, 0.12);
+  --shadow: 0 18px 50px -24px rgba(40, 20, 90, 0.35);
+  --wisp-body: #ffffff;
+  --wisp-shade: #c9bdf7;
+  --wisp-shadow: rgba(40, 20, 90, 0.18);
+  color-scheme: light;
+}
+:root[data-theme="light"] .al-grain {
+  opacity: 0.035;
+  mix-blend-mode: multiply;
+}
+:root[data-theme="light"] .al-scrim {
+  background: rgba(30, 20, 60, 0.28);
+}
+:root[data-theme="light"] .al-input {
+  background: rgba(255, 255, 255, 0.7);
+}
+:root[data-theme="light"] .al-seg {
+  background: rgba(60, 30, 140, 0.06);
+}
+:root[data-theme="light"] .al-sheet {
+  background: linear-gradient(var(--bg), var(--bg-2));
+}
+:root {
+  --accent-text: var(--accent);
+}
+
+/* theme transition: colours glide instead of snapping */
+body,
+.al-card,
+.al-row,
+.al-tabbar,
+.al-pill,
+.al-input,
+.al-btn {
+  transition-property: background-color, border-color, color, transform, filter;
+  transition-duration: 0.35s;
+}
+
+/* ---------- space switcher ---------- */
+.al-space-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  padding: 2px 8px 2px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  max-width: 100%;
+}
+.al-space-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.al-space-btn:hover {
+  color: var(--ink);
+}
+.al-space-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.al-check {
+  color: var(--accent-text);
+  font-weight: 800;
+  font-size: 18px;
+}
+.al-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* ---------- layout: room to scroll past the floating button ---------- */
+.al-shell {
+  padding-bottom: calc(170px + env(safe-area-inset-bottom));
+}
+
+/* ---------- desktop ---------- */
+@media (min-width: 900px) {
+  .al-shell {
+    max-width: 1100px;
+    padding: 0 32px 150px;
+  }
+  .al-brand {
+    font-size: 34px;
+  }
+  .al-split {
+    display: grid;
+    grid-template-columns: minmax(300px, 380px) 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+  .al-split > .al-aside {
+    position: sticky;
+    top: 86px;
+  }
+  .al-list--cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .al-tabbar {
+    width: 420px;
+  }
+  .al-fab {
+    right: max(32px, calc(50% - 518px));
+    bottom: 22px;
+  }
+  .al-sheet {
+    bottom: auto;
+    top: 50%;
+    border-radius: 28px;
+    border-bottom: 1px solid var(--line);
+    max-height: 86vh;
+  }
+}
+:root[data-theme="light"] .al-wisp {
+  filter: drop-shadow(0 6px 12px rgba(60, 40, 20, 0.22));
+}

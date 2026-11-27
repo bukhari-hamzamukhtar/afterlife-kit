@@ -212,3 +212,31 @@
   cursor: pointer;
   font-weight: 600;
 }
+
+/* ---------- daylight: the schoolyard at recess ---------- */
+:root[data-theme="light"] {
+  --bg: #f1fbf8;
+  --bg-2: #dcf3ec;
+  --surface: rgba(10, 90, 70, 0.05);
+  --surface-2: rgba(10, 90, 70, 0.1);
+  --line: rgba(10, 90, 70, 0.14);
+  --ink: #0c2b25;
+  --muted: #557d74;
+  --accent: #3ee0b0;
+  --accent-ink: #032019;
+  --accent-text: #0b8a66;
+  --accent-2: #5b7cff;
+  --fog: rgba(60, 220, 180, 0.12);
+  --wisp-body: #ffffff;
+  --wisp-shade: #a9e3d4;
+  --wisp-ink: #0d2b26;
+}
+:root[data-theme="light"] .summary {
+  background: radial-gradient(130% 140% at 0% 0%, rgba(62, 224, 176, 0.22), transparent 60%), #ffffffaa;
+}
+:root[data-theme="light"] .paid-badge {
+  color: var(--accent-text);
+}
+:root[data-theme="light"] .cal span {
+  background: rgba(10, 90, 70, 0.06);
+}

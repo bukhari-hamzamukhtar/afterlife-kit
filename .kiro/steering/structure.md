@@ -14,7 +14,7 @@ packages/afterlife/          the skeleton kit (the reusable part)
                              PageTransition, ShareSpace)
   src/theme/                 base CSS tokens; apps override tokens, never component internals
   test/                      vitest unit tests and fast-check property tests
-apps/khata/                  App 1: Khata After Dark (credit ledger)
+apps/ledger/                 App 1: Ledger After Dark (credit ledger)
 apps/rollcall/               App 2: Roll Call (attendance + fees)
 .kiro/                       steering, specs and hooks used to build this repo
 ```

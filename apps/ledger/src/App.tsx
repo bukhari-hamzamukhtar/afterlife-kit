@@ -21,6 +21,9 @@ import {
   useMutate,
   useRoute,
   useToast,
+  useSpaces,
+  SpaceSwitcher,
+  ThemeToggle,
 } from "@afterlife/kit";
 
 /* ---------------- schema ---------------- */
@@ -29,11 +32,13 @@ type Entry = { customer: string; kind: "credit" | "payment"; amount: number; not
 type Shop = { name: string; currency: string };
 
 const rupees = (currency: string) => (n: number) =>
-  `${currency} ${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  `${currency}${currency.length > 1 ? " " : ""}${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 
 function useShop(): Shop {
   const shop = useDoc<Shop>("settings", "shop");
-  return { name: shop?.name || "My Shop", currency: shop?.currency || "Rs" };
+  const { spaces, current } = useSpaces();
+  const local = spaces.find((s) => s.id === current)?.name;
+  return { name: shop?.name || local || "My shop", currency: shop?.currency || "$" };
 }
 
 function useBalances() {
@@ -96,15 +101,24 @@ export function App() {
   const tab = route.segments[0] === "activity" ? "activity" : route.segments[0] === "crypt" ? "crypt" : "people";
   const customerParams = match("/c/:id", route);
   const shop = useShop();
+  const { current, spaces, rename } = useSpaces();
+  // The shop's name syncs with its data; keep this device's shop list label in step with it.
+  useEffect(() => {
+    const local = spaces.find((s) => s.id === current);
+    if (local && shop.name && local.name !== shop.name) rename(current, shop.name);
+  }, [shop.name, current, spaces, rename]);
 
   return (
     <div className="al-shell">
       <header className="al-topbar">
-        <h1 className="al-brand">
-          Khata After Dark
-          <small>{shop.name}</small>
-        </h1>
-        <SyncPill />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h1 className="al-brand">Ledger After Dark</h1>
+          <SpaceSwitcher noun="shop" label={shop.name} />
+        </div>
+        <div className="al-topbar-actions">
+          <ThemeToggle />
+          <SyncPill />
+        </div>
       </header>
       <GhostModeBanner />
       <PageTransition route={route}>
@@ -153,6 +167,8 @@ function HomeScreen() {
 
   return (
     <>
+      <div className="al-split">
+      <div className="al-aside">
       <motion.section className="hero-total" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <div className="label">Owed to you</div>
         <div className="big">
@@ -174,7 +190,9 @@ function HomeScreen() {
           <Wisp mood={totalOwed > 0 ? "idle" : "happy"} size={74} />
         </div>
       </motion.section>
+      </div>
 
+      <div>
       <div className="search">
         {Icon.search}
         <input
@@ -216,6 +234,8 @@ function HomeScreen() {
           })}
         </StaggerList>
       )}
+      </div>
+      </div>
 
       <Fab onClick={() => setAdding(true)}>+ Customer</Fab>
       <AddCustomer open={adding} onClose={() => setAdding(false)} />
@@ -267,8 +287,8 @@ function AddCustomer({ open, onClose }: { open: boolean; onClose: () => void }) 
           <input className="al-input" value={name} onChange={(e) => setName(e.target.value)} autoFocus required />
         </label>
         <label className="al-field">
-          <span>Phone (for WhatsApp reminders)</span>
-          <input className="al-input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03xx xxxxxxx" />
+          <span>Phone with country code (for WhatsApp)</span>
+          <input className="al-input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 555 010 0199" />
         </label>
         <button className="al-btn al-btn--primary al-btn--block">Add customer</button>
       </form>
@@ -298,9 +318,9 @@ function CustomerScreen({ id }: { id: string }) {
 
   const bal = map.get(id)?.balance ?? 0;
   const mine = entries.filter((e) => e.customer === id).sort((a, b) => b.at - a.at);
-  const waNumber = customer.phone.replace(/\D/g, "").replace(/^0/, "92");
+  const waNumber = customer.phone.replace(/\D/g, "");
   const waText = encodeURIComponent(
-    `Assalam o Alaikum ${customer.name}, a friendly reminder from ${shop.name}: your balance is ${fmt(bal)}. Thank you!`,
+    `Hi ${customer.name}, a friendly reminder from ${shop.name}: your balance is ${fmt(bal)}. Thank you!`,
   );
 
   return (
@@ -429,7 +449,7 @@ function AddEntry({
     const n = Math.round(Number(amount));
     if (!Number.isFinite(n) || n <= 0) return;
     await put("entries", newId(), { customer, kind: current, amount: n, note: note.trim(), at: Date.now() });
-    toast(current === "credit" ? `${currency} ${n} written in the khata` : `${currency} ${n} received`);
+    toast(current === "credit" ? `${currency}${n} written in the ledger` : `${currency}${n} received`);
     setAmount("");
     setNote("");
     onClose();
@@ -461,7 +481,7 @@ function AddEntry({
         </label>
         <label className="al-field">
           <span>Note (optional)</span>
-          <input className="al-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="2 kg sugar, 1 dozen eggs" />
+          <input className="al-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Bread, eggs, coffee" />
         </label>
         <button className="al-btn al-btn--primary al-btn--block">Save</button>
       </form>
@@ -524,7 +544,7 @@ function CryptScreen() {
         className="al-card"
         onSubmit={async (e) => {
           e.preventDefault();
-          await put("settings", "shop", { name: name.trim() || "My Shop", currency: currency.trim() || "Rs" });
+          await put("settings", "shop", { name: name.trim() || "My shop", currency: currency.trim() || "$" });
           toast("Shop details saved");
         }}
       >
@@ -541,7 +561,7 @@ function CryptScreen() {
       <div className="al-card" style={{ marginTop: 12, display: "flex", gap: 12, alignItems: "center" }}>
         <Wisp mood="happy" size={56} />
         <div className="al-sub">
-          Your khata lives on this phone first. Tap the status chip at the top to link a helper's phone — changes from
+          Your ledger lives on this phone first. Tap the status chip at the top to link a helper's phone — changes from
           both merge safely, even if you were both offline for days.
         </div>
       </div>

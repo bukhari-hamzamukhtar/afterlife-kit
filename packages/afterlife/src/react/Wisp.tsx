@@ -56,7 +56,7 @@ export function Wisp({ mood = "idle", size = 120, followPointer = true, classNam
       viewBox="0 0 120 140"
       width={size}
       height={(size * 140) / 120}
-      className={className}
+      className={className ? `al-wisp ${className}` : "al-wisp"}
       role="img"
       aria-label={title ?? `Wisp the ghost, ${mood}`}
       animate={reduce ? undefined : { y: [0, -6, 0] }}

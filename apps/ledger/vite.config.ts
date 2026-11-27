@@ -13,8 +13,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg"],
       manifest: {
-        name: "Khata After Dark",
-        short_name: "Khata",
+        name: "Ledger After Dark",
+        short_name: "Ledger",
         description: "A shopkeeper's credit ledger that keeps working when the network dies.",
         theme_color: "#120b07",
         background_color: "#120b07",

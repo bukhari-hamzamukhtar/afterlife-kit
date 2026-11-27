@@ -15,7 +15,7 @@ change syncs safely when a connection comes back — on any number of devices, i
   they often use cheap Android phones, and they cannot lose data.
 
 ## The two proof apps (Skeleton Crew)
-1. **Khata After Dark** (`apps/khata`) — a credit ledger ("khata") for small shopkeepers: customers, money given
+1. **Ledger After Dark** (`apps/ledger`) — a credit ledger for small shopkeepers: customers, money given
    on credit, payments received, balance per customer, a WhatsApp reminder.
 2. **Roll Call** (`apps/rollcall`) — attendance and monthly fee tracking for tutors and small schools.
 

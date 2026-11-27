@@ -14,7 +14,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Atmosphere />
     <ToastProvider>
-      <AfterlifeProvider app="rollcall" fallback={<Summoning label="Calling the roll…" />}>
+      <AfterlifeProvider app="rollcall" defaultSpaceName="My school" fallback={<Summoning label="Calling the roll…" />}>
         <Summoning label="Roll Call" once />
         <App />
       </AfterlifeProvider>

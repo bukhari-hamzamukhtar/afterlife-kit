@@ -20,6 +20,8 @@ import {
   useMutate,
   useRoute,
   useToast,
+  SpaceSwitcher,
+  ThemeToggle,
 } from "@afterlife/kit";
 
 /* ---------------- schema ---------------- */
@@ -34,7 +36,7 @@ const COLORS: Record<Status, string> = { present: "var(--present)", absent: "var
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const monthKey = (d: Date) => dayKey(d).slice(0, 7);
-const fmtMoney = (n: number) => `Rs ${n.toLocaleString("en-US")}`;
+const fmtMoney = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 const Icon = {
   today: (
@@ -111,11 +113,14 @@ export function App() {
   return (
     <div className="al-shell">
       <header className="al-topbar">
-        <h1 className="al-brand">
-          Roll Call
-          <small>attendance &amp; fees · even in dead zones</small>
-        </h1>
-        <SyncPill />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h1 className="al-brand">Roll Call</h1>
+          <SpaceSwitcher noun="school" />
+        </div>
+        <div className="al-topbar-actions">
+          <ThemeToggle />
+          <SyncPill />
+        </div>
       </header>
       <GhostModeBanner />
       <PageTransition route={route}>
@@ -151,7 +156,7 @@ function Ring({ value, total }: { value: number; total: number }) {
   const k = total ? value / total : 0;
   return (
     <svg width="76" height="76" viewBox="0 0 76 76" aria-label={`${value} of ${total} present`}>
-      <circle cx="38" cy="38" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="8" />
+      <circle cx="38" cy="38" r={r} fill="none" stroke="var(--line)" strokeWidth="8" />
       <motion.circle
         cx="38"
         cy="38"
@@ -228,8 +233,9 @@ function TodayScreen() {
 
       <BatchChips {...filter} />
 
+      <div className={visible.length > 0 ? "al-split" : undefined}>
       {visible.length > 0 && (
-        <div className="summary">
+        <div className="summary al-aside">
           <Ring value={present} total={visible.length} />
           <div className="al-grow">
             <div className="counts">
@@ -250,6 +256,7 @@ function TodayScreen() {
         </div>
       )}
 
+      <div>
       {visible.length === 0 ? (
         <EmptyState title="An empty classroom">
           Add your students. Tap a name to mark them — it works with zero signal.
@@ -299,6 +306,8 @@ function TodayScreen() {
           </div>
         </>
       )}
+      </div>
+      </div>
 
       <Fab onClick={() => setAdding(true)}>+ Student</Fab>
       <AddStudent open={adding} onClose={() => setAdding(false)} defaultBatch={filter.batch} />
@@ -332,7 +341,7 @@ function AddStudent({ open, onClose, defaultBatch }: { open: boolean; onClose: (
   const toast = useToast();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [fee, setFee] = useState("3000");
+  const [fee, setFee] = useState("120");
   const [batch, setBatch] = useState("");
   const [newBatch, setNewBatch] = useState("");
 
@@ -374,11 +383,11 @@ function AddStudent({ open, onClose, defaultBatch }: { open: boolean; onClose: (
               ))}
             </select>
           )}
-          <input className="al-input" value={newBatch} onChange={(e) => setNewBatch(e.target.value)} placeholder={batches.length ? "…or type a new batch" : "e.g. Class 9 Maths, 5pm"} required={batches.length === 0} />
+          <input className="al-input" value={newBatch} onChange={(e) => setNewBatch(e.target.value)} placeholder={batches.length ? "…or type a new batch" : "e.g. Grade 9 Maths, 5pm"} required={batches.length === 0} />
         </label>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <label className="al-field">
-            <span>Monthly fee (Rs)</span>
+            <span>Monthly fee ($)</span>
             <input className="al-input" inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value.replace(/\D/g, ""))} />
           </label>
           <label className="al-field">

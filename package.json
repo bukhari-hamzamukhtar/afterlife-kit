@@ -6,8 +6,8 @@
   "scripts": {
     "test": "npm run test -w @afterlife/kit",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "build": "npm run build -w khata && npm run build -w rollcall",
-    "dev:khata": "npm run dev -w khata",
+    "build": "npm run build -w ledger && npm run build -w rollcall",
+    "dev:ledger": "npm run dev -w ledger",
     "dev:rollcall": "npm run dev -w rollcall"
   }
 }

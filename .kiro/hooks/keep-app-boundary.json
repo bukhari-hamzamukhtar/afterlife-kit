@@ -5,7 +5,7 @@
       "name": "skeleton-boundary-review",
       "description": "When an app file is saved, check the app only uses the kit's public API and did not copy kit logic.",
       "trigger": "PostFileSave",
-      "matcher": "apps[\\/](khata|rollcall)[\\/]src[\\/].*\.tsx?$",
+      "matcher": "apps[\\/](ledger|rollcall)[\\/]src[\\/].*\.tsx?$",
       "action": {
         "type": "agent",
         "prompt": "Review the file you just saved. It must import kit features only from '@afterlife/kit' (never from 'packages/afterlife/src/...' paths) and must not re-implement storage, clock, merge or sync logic. If it does, move the generic part into packages/afterlife and re-export it from src/index.ts."

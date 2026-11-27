@@ -3,19 +3,19 @@ import type { Json } from "@afterlife/kit";
 
 type Put = (c: string, id: string, f: Record<string, Json>) => Promise<void>;
 
-const NAMES = ["Areeba", "Hassan", "Fatima", "Usman", "Zainab", "Ali Raza", "Mahnoor", "Saad", "Hira", "Omar"];
+const NAMES = ["Ava", "Noah", "Mia", "Leo", "Zara", "Ethan", "Lina", "Kai", "Nora", "Theo"];
 
 /** A believable class with three weeks of history, so judges can try the app instantly. */
 export async function loadSample(put: Put) {
   const nine = newId();
   const ten = newId();
-  await put("batches", nine, { name: "Class 9 · Maths" });
-  await put("batches", ten, { name: "Class 10 · Physics" });
+  await put("batches", nine, { name: "Grade 9 · Maths" });
+  await put("batches", ten, { name: "Grade 10 · Physics" });
   const ids: string[] = [];
   for (let i = 0; i < NAMES.length; i++) {
     const id = newId();
     ids.push(id);
-    await put("students", id, { name: NAMES[i]!, batch: i < 6 ? nine : ten, phone: "", fee: i < 6 ? 3000 : 3500 });
+    await put("students", id, { name: NAMES[i]!, batch: i < 6 ? nine : ten, phone: "", fee: i < 6 ? 120 : 140 });
   }
   const today = new Date();
   for (let d = 1; d <= 18; d++) {
@@ -31,6 +31,6 @@ export async function loadSample(put: Put) {
   }
   const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
   for (let i = 0; i < ids.length; i += 2) {
-    await put("fees", `${month}_${ids[i]}`, { student: ids[i]!, month, paid: true, amount: i < 6 ? 3000 : 3500, at: Date.now() });
+    await put("fees", `${month}_${ids[i]}`, { student: ids[i]!, month, paid: true, amount: i < 6 ? 120 : 140, at: Date.now() });
   }
 }

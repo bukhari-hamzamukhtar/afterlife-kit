@@ -14,8 +14,8 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Atmosphere />
     <ToastProvider>
-      <AfterlifeProvider app="khata" fallback={<Summoning label="Opening the khata…" />}>
-        <Summoning label="Khata After Dark" once />
+      <AfterlifeProvider app="ledger" defaultSpaceName="My shop" fallback={<Summoning label="Opening the ledger…" />}>
+        <Summoning label="Ledger After Dark" once />
         <App />
       </AfterlifeProvider>
     </ToastProvider>

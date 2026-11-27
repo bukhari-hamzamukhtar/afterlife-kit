@@ -61,7 +61,7 @@ pressing a button.
 
 ## Requirement 5: Spaces and sharing
 
-**User story:** As a shop owner, I want to link my helper's phone to my khata by scanning a code, without accounts.
+**User story:** As a shop owner, I want to link my helper's phone to my ledger by scanning a code, without accounts.
 
 ### Acceptance criteria
 1. WHEN the app first starts THE SYSTEM SHALL create a random space id of at least 128 bits.

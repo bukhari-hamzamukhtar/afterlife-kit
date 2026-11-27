@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/khata/public/icon.svg" width="96" alt="Wisp, the Afterlife Kit ghost" />
+<img src="apps/ledger/public/icon.svg" width="96" alt="Wisp, the Afterlife Kit ghost" />
 
 # Afterlife Kit
 
@@ -9,7 +9,7 @@
 Write on the device first. Keep working through dead networks and blackouts.
 Sync safely when a signal returns, on any number of phones, in any order.
 
-[Khata After Dark](https://afterlife-khata.vercel.app) · [Roll Call](https://afterlife-rollcall.vercel.app) · Built with [Kiro](https://kiro.dev) for Kiroween 2026 (Skeleton Crew)
+[Ledger After Dark](https://afterlife-ledger.vercel.app) · [Roll Call](https://afterlife-rollcall.vercel.app) · Built with [Kiro](https://kiro.dev) for Kiroween 2026 (Skeleton Crew)
 
 </div>
 
@@ -17,7 +17,7 @@ Sync safely when a signal returns, on any number of phones, in any order.
 
 ## Why
 
-Across South Asia and much of the world, the people who most need small digital tools (corner shopkeepers,
+Across much of the world, the people who most need small digital tools (corner shopkeepers,
 neighbourhood tutors, small schools) work through daily power cuts and patchy mobile data. Most web apps
 show a spinner, lose the form, or refuse to open. Afterlife Kit flips the default: **the device is the
 source of truth, and the network is optional.**
@@ -37,8 +37,8 @@ An app built on the kit is just **a schema, some screens, a theme and some copy.
 
 ## Two apps from one skeleton
 
-### 1. Khata After Dark (`apps/khata`)
-A credit ledger ("khata") for small shops. Customers, credit given, payments received, live balances,
+### 1. Ledger After Dark (`apps/ledger`)
+A credit ledger for small shops. Customers, credit given, payments received, live balances,
 monthly collection, and a one-tap WhatsApp reminder. Link a helper's phone with a QR code; both can write
 offline and the books still agree.
 
@@ -53,7 +53,7 @@ Same kit, different domain, different look. The only difference is tokens in `th
 ```bash
 npm install
 npm test               # unit + fast-check property tests for the sync core
-npm run dev:khata      # http://localhost:5173
+npm run dev:ledger     # http://localhost:5173
 npm run dev:rollcall
 ```
 

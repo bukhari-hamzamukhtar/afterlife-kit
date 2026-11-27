@@ -1,4 +1,4 @@
-/* Khata After Dark: lantern light in a shop after closing time. Only tokens are overridden. */
+/* Ledger After Dark: lantern light in a shop after closing time. Only tokens are overridden. */
 :root {
   --bg: #120b07;
   --bg-2: #24150c;
@@ -21,7 +21,7 @@
 }
 
 .owe {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .settled {
   color: var(--good);
@@ -109,7 +109,7 @@
 }
 .ledger-line .kind.credit {
   background: rgba(255, 181, 71, 0.16);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ledger-line .kind.payment {
   background: rgba(142, 240, 167, 0.14);
@@ -164,4 +164,51 @@
   border-radius: 10px;
   flex: none;
   color: var(--muted);
+}
+
+/* ---------- daylight: the same shop with the shutters open ---------- */
+:root[data-theme="light"] {
+  --bg: #fdf6ec;
+  --bg-2: #f6e6cf;
+  --surface: rgba(130, 80, 20, 0.05);
+  --surface-2: rgba(130, 80, 20, 0.1);
+  --line: rgba(130, 80, 20, 0.15);
+  --ink: #2b1a0a;
+  --muted: #8c6c4e;
+  --accent: #ffb547;
+  --accent-ink: #2a1600;
+  --accent-text: #b45f00;
+  --accent-2: #ff6a3d;
+  --good: #1f9d55;
+  --danger: #d23c2f;
+  --fog: rgba(255, 170, 80, 0.16);
+  --wisp-body: #ffffff;
+  --wisp-shade: #f0c890;
+  --wisp-ink: #3a2210;
+}
+:root[data-theme="light"] .hero-total {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(255, 181, 71, 0.38), transparent 55%),
+    linear-gradient(160deg, #fff7ea, #fbe6c8);
+  border-color: rgba(200, 120, 20, 0.25);
+}
+:root[data-theme="light"] .advance {
+  color: #2367b8;
+}
+:root[data-theme="light"] .settled,
+:root[data-theme="light"] .ledger-line .kind.payment {
+  color: var(--good);
+}
+:root[data-theme="light"] .ledger-line .kind.payment {
+  background: rgba(31, 157, 85, 0.12);
+}
+:root[data-theme="light"] .btn-got {
+  background: rgba(31, 157, 85, 0.1);
+  color: var(--good);
+  border-color: rgba(31, 157, 85, 0.35);
+}
+:root[data-theme="light"] .wa {
+  background: #e3f6e9;
+  color: #157a3f;
+  border-color: #a9dcbb;
 }

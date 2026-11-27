@@ -70,6 +70,7 @@ export function Sheet({
   children: ReactNode;
 }) {
   const id = useId();
+  const wide = typeof matchMedia !== "undefined" && matchMedia("(min-width: 900px)").matches;
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -80,24 +81,27 @@ export function Sheet({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <>
+        <motion.div
+          key="scrim"
+          className="al-scrim"
+          onClick={onClose}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: "none" }}
+        />
+      )}
+      {open && (
           <motion.div
-            className="al-scrim"
-            onClick={onClose}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          />
-          <motion.div
+            key="sheet"
             role="dialog"
             aria-modal="true"
             aria-labelledby={id}
             className="al-sheet"
-            initial={{ y: "100%", x: "-50%" }}
-            animate={{ y: 0, x: "-50%" }}
-            exit={{ y: "100%", x: "-50%" }}
+            initial={wide ? { y: "-44%", x: "-50%", opacity: 0, scale: 0.96 } : { y: "100%", x: "-50%" }}
+            animate={wide ? { y: "-50%", x: "-50%", opacity: 1, scale: 1 } : { y: 0, x: "-50%" }}
+            exit={wide ? { y: "-44%", x: "-50%", opacity: 0, scale: 0.96 } : { y: "100%", x: "-50%" }}
             transition={{ type: "spring", stiffness: 380, damping: 36 }}
-            drag="y"
+            drag={wide ? false : "y"}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_: unknown, info: PanInfo) => {
@@ -108,7 +112,6 @@ export function Sheet({
             <h3 id={id}>{title}</h3>
             {children}
           </motion.div>
-        </>
       )}
     </AnimatePresence>,
     document.body,
@@ -150,18 +153,21 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
   label: string;
 }) {
-  const layoutId = useId();
+  // A plain x-animation rather than a shared layoutId: layout animations inside an exiting
+  // AnimatePresence child (a closing Sheet) can keep it mounted, leaving an invisible scrim.
+  const index = Math.max(0, options.findIndex((o) => o.value === value));
   return (
-    <div className="al-seg" role="group" aria-label={label}>
+    <div className="al-seg" role="group" aria-label={label} style={{ position: "relative", isolation: "isolate" }}>
+      <motion.span
+        aria-hidden
+        className="al-seg-thumb"
+        style={{ inset: "5px auto 5px 5px", width: `calc((100% - 10px - ${(options.length - 1) * 6}px) / ${options.length})` }}
+        initial={false}
+        animate={{ x: `calc(${index * 100}% + ${index * 6}px)` }}
+        transition={{ type: "spring", stiffness: 500, damping: 38 }}
+      />
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-          {o.value === value && (
-            <motion.span
-              layoutId={layoutId}
-              className="al-seg-thumb"
-              transition={{ type: "spring", stiffness: 500, damping: 38 }}
-            />
-          )}
           {o.label}
         </button>
       ))}
@@ -236,10 +242,10 @@ export function EmptyState({
 /* ------------------------------------------------------------------ */
 /* Stagger list                                                         */
 /* ------------------------------------------------------------------ */
-export function StaggerList({ children }: { children: ReactNode[] }) {
+export function StaggerList({ children, cols = false }: { children: ReactNode[]; cols?: boolean }) {
   return (
     <motion.ul
-      className="al-list"
+      className={cols ? "al-list al-list--cols" : "al-list"}
       initial="hidden"
       animate="show"
       variants={{ show: { transition: { staggerChildren: 0.04 } } }}
