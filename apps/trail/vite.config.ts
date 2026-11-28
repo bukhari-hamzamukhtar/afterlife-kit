@@ -29,6 +29,15 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         navigateFallbackDenylist: [/^\/api\//],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            // Map tiles: cache-first, shared with the "Close & lock" offline downloader.
+            urlPattern: /^https:\/\/a\.basemaps\.cartocdn\.com\//,
+            handler: "CacheFirst",
+            options: { cacheName: "trail-tiles", expiration: { maxEntries: 6000, maxAgeSeconds: 60 * 60 * 24 * 60 }, cacheableResponse: { statuses: [0, 200] } },
+          },
+        ],
       },
     }),
   ],

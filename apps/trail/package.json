@@ -13,13 +13,15 @@
   "dependencies": {
     "@afterlife/kit": "*",
     "@fontsource-variable/inter": "^5.1.0",
+    "@fontsource/grenze-gotisch": "^5.1.0",
+    "@fontsource/special-elite": "^5.1.0",
     "@vercel/blob": "^0.27.0",
+    "jsqr": "^1.4.0",
+    "maplibre-gl": "^4.7.1",
     "motion": "^11.11.0",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "@fontsource/special-elite": "^5.1.0",
-    "@fontsource/grenze-gotisch": "^5.1.0"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.5",

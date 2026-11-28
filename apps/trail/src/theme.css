@@ -273,3 +273,400 @@
     justify-content: center;
   }
 }
+
+/* ---------- onboarding ---------- */
+.onboard {
+  position: relative;
+  z-index: 3;
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px 16px;
+}
+.me-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.me-badge .al-sub {
+  white-space: normal;
+}
+
+/* ---------- live switch ---------- */
+.live-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.live-toggle > span:first-child {
+  flex: 1;
+}
+.live-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.live-toggle .switch {
+  flex: none;
+  width: 50px;
+  height: 28px;
+  border-radius: 99px;
+  padding: 3px;
+  display: block;
+}
+.live-toggle .switch b {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+}
+.live-toggle:focus-within {
+  outline: 2px solid var(--accent);
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 0 var(--good);
+  animation: al-live 1.4s infinite;
+}
+@keyframes al-live {
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+/* ---------- map ---------- */
+.map-box {
+  width: 100%;
+  border-radius: 22px;
+  overflow: hidden;
+}
+.map-card .map-box {
+  border-radius: 0;
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+}
+.cp-marker {
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.cp-marker .fire {
+  position: relative;
+  width: 26px;
+  height: 30px;
+}
+.cp-marker .fire span {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 18px;
+  height: 26px;
+  margin-left: -9px;
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: radial-gradient(circle at 50% 70%, #ffe27a, #ff7a45 60%, transparent 70%);
+  filter: drop-shadow(0 0 8px #ff7a45);
+  animation: al-flame 0.7s infinite alternate ease-in-out;
+}
+.cp-marker .fire span + span {
+  width: 10px;
+  height: 16px;
+  margin-left: -5px;
+  animation-duration: 0.5s;
+  background: radial-gradient(circle at 50% 70%, #fff6c8, #ffd34a 60%, transparent 70%);
+}
+@keyframes al-flame {
+  to {
+    transform: scaleY(1.15) scaleX(0.9) skewX(4deg);
+  }
+}
+.cp-label {
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(7, 11, 16, 0.78);
+  color: #e8f2ff;
+  font: 600 11px/1.2 var(--font-body);
+  text-align: center;
+  white-space: nowrap;
+}
+.cp-label small {
+  display: block;
+  opacity: 0.7;
+  font-weight: 500;
+}
+.person-marker {
+  position: relative;
+  width: 30px;
+  height: 30px;
+}
+.person-marker i {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 3px solid var(--c);
+  opacity: 0;
+}
+.person-marker.live i,
+.person-marker.alarm i {
+  animation: al-ring 1.4s infinite;
+  opacity: 1;
+}
+.person-marker.alarm i {
+  border-color: #ff4d5e;
+}
+@keyframes al-ring {
+  from {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+.person-marker b {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--c);
+  color: #0a0f14;
+  display: grid;
+  place-items: center;
+  font: 800 13px var(--font-body);
+  border: 2.5px solid #0a0f14;
+}
+.person-marker.alarm b {
+  border-color: #ff4d5e;
+}
+.person-marker em {
+  position: absolute;
+  top: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 11px var(--font-body);
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 1px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-style: normal;
+}
+.map-layout {
+  display: block;
+}
+.map-side {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .map-layout {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 640px) 1fr;
+    gap: 10px;
+  }
+  .map-side {
+    display: block;
+    position: relative;
+    min-height: 560px;
+  }
+  .map-card {
+    max-width: none;
+  }
+}
+
+/* ---------- plan ---------- */
+.plan-map {
+  padding: 14px;
+}
+.plan-head {
+  margin-bottom: 10px;
+}
+.map-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.map-tools .al-btn {
+  min-height: 40px;
+  font-size: 14px;
+}
+.map-hint {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-2) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-2) 40%, transparent);
+  font-weight: 600;
+  font-size: 14px;
+}
+.plan-cols {
+  display: grid;
+  gap: 18px;
+}
+@media (min-width: 900px) {
+  .plan-cols {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------- friends ---------- */
+.friend-me {
+  display: grid;
+  place-items: center;
+  min-height: 230px;
+  perspective: 800px;
+}
+.scanner {
+  position: relative;
+  width: 230px;
+  height: 230px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #000;
+  display: grid;
+  place-items: center;
+}
+.scanner video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scan-line {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+
+/* ---------- time & weather beside the map ---------- */
+.cond-card {
+  position: relative;
+  padding: 14px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--bg-2) 78%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  margin-bottom: 12px;
+  z-index: 26;
+}
+.cond-card.urgent {
+  border-color: color-mix(in srgb, var(--accent-2) 70%, transparent);
+}
+.cond-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cond-clock {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.cond-clock span {
+  font-size: 18px;
+  color: var(--muted);
+}
+.cond-arc {
+  width: 100%;
+  height: auto;
+  margin: 4px 0;
+}
+.cond-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.cond-warn {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--accent-2);
+}
+.cond-wx {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+.cond-icon {
+  font-size: 40px;
+  display: inline-block;
+}
+.cond-temp {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+}
+.cond-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 650;
+  margin: 6px 0;
+}
+.cond-hours {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  height: 64px;
+  align-items: end;
+  margin: 6px 0;
+}
+.cond-hours div {
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  height: 100%;
+  font-size: 10px;
+  color: var(--muted);
+}
+.cond-hours i {
+  display: block;
+  width: 70%;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 30%, transparent));
+  transform-origin: bottom;
+}
+.cond-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cond-strip .cond-card {
+  margin: 0;
+  padding: 10px;
+}
+.cond-strip .cond-clock,
+.cond-strip .cond-temp {
+  font-size: 24px;
+}
+.cond-strip .cond-hours,
+.cond-strip .cond-arc,
+.cond-strip .cond-row {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .cond-strip {
+    display: none;
+  }
+  .map-side .cond-card {
+    position: relative;
+  }
+}

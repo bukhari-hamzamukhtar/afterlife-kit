@@ -173,8 +173,8 @@ describe('Ghost Trail logic properties', () => {
     const prop = fc.property(
       fc.array(
         fc.record({
-          lat: fc.double({ min: -89, max: 89 }),
-          lng: fc.double({ min: -179, max: 179 }),
+          lat: fc.double({ min: -89, max: 89 }).filter((v) => !Number.isNaN(v)),
+          lng: fc.double({ min: -179, max: 179 }).filter((v) => !Number.isNaN(v)),
         }),
         { minLength: 1, maxLength: 20 }
       ),

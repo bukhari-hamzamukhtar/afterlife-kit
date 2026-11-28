@@ -26,6 +26,12 @@
         time, `now` = 11:12 → reported overdue. Rewrote `nextCheckpoint` / `memberState` to the rule in
         requirements 4.1–4.2. All 10 properties pass. _Requirements: 4.1, 4.2_
 
-- [ ] 5. Identity and signed check-ins
-  - [ ] 5.1 `apps/trail/src/identity.ts` per design.md (crypto.subtle ECDSA P-256, JWK export) _Requirements: 5.1–5.4_
-  - [ ] 5.2 `apps/trail/test/identity.property.test.ts`: properties 11–15 with fast-check (≥50 runs; crypto is slow)
+- [x] 5. Identity and signed check-ins
+  - [x] 5.1 `apps/trail/src/identity.ts` per design.md (crypto.subtle ECDSA P-256, JWK export) _Requirements: 5.1–5.4_
+  - [x] 5.2 `apps/trail/test/identity.property.test.ts`: properties 11–15 with fast-check (≥50 runs; crypto is slow)
+
+- [x] 6. Review fix (security)
+  - [x] 6.1 Ids were random, and the member list (id → public key) is synced and editable by anyone with the trip
+        link, so an attacker could replace a member's key and sign check-ins as them. Ids are now self-certifying
+        (`idForKey` = SHA-256 of the public key) and `verified` rejects keys that don't match their id. Property 16
+        (`identity.property.test.ts`) proves a swapped key can't impersonate. _Requirements: 5.2, 5.4_
