@@ -17,6 +17,10 @@ export interface Checkin {
   at: number;
   lat?: number;
   lng?: number;
+  /** Optional photo id (collection "photos"). */
+  photo?: string;
+  /** Base64url ECDSA signature by the member's device key (see identity.ts). */
+  sig?: string;
 }
 
 export type MemberState =
