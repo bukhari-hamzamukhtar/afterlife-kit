@@ -25,3 +25,7 @@
         reset progress to the first checkpoint. Counterexample: checkpoints at 11:00 and 12:00, check-in at 11:00 on
         time, `now` = 11:12 → reported overdue. Rewrote `nextCheckpoint` / `memberState` to the rule in
         requirements 4.1–4.2. All 10 properties pass. _Requirements: 4.1, 4.2_
+
+- [ ] 5. Identity and signed check-ins
+  - [ ] 5.1 `apps/trail/src/identity.ts` per design.md (crypto.subtle ECDSA P-256, JWK export) _Requirements: 5.1–5.4_
+  - [ ] 5.2 `apps/trail/test/identity.property.test.ts`: properties 11–15 with fast-check (≥50 runs; crypto is slow)

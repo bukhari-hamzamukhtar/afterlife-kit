@@ -65,3 +65,32 @@ export function project(points: { lat: number; lng: number }[], width: number, h
 - **Alarm**: when a member newly turns `overdue` or `help`, a bat swarm bursts across the screen with a red flash and
   a card naming the member and the missed checkpoint (Requirement 4.7). It fires once per member and checkpoint on each
   device.
+
+## Identity and signed check-ins: `apps/trail/src/identity.ts`
+```ts
+export interface PublicProfile { id: string; name: string; color: string; publicKey: JsonWebKey }
+export interface Identity extends PublicProfile { privateKey: JsonWebKey }
+
+/** New identity: id = 22-char random id, ECDSA P-256 key pair via crypto.subtle (exported as JWK). */
+export function createIdentity(name: string, color: string): Promise<Identity>;
+/** Deterministic serialisation of the signed fields (member, checkpoint, status, note, at, lat, lng, photo),
+ *  keys in fixed order, absent optional fields omitted. Same input → same string on every device. */
+export function canonical(c: Omit<Checkin, "id" | "sig">): string;
+/** Base64url ECDSA-SHA256 signature over canonical(c). */
+export function sign(identity: Identity, c: Omit<Checkin, "id" | "sig">): Promise<string>;
+/** True only if sig is a valid signature of canonical(c) by publicKey. Never throws. */
+export function verify(publicKey: JsonWebKey, c: Omit<Checkin, "id" | "sig">, sig: string): Promise<boolean>;
+/** Keep only check-ins whose `member` has a known public key and whose signature verifies. */
+export function verified(checkins: Checkin[], keys: Map<string, JsonWebKey>): Promise<{ ok: Checkin[]; rejected: number }>;
+/** Friend codes for QR / links: base64url(JSON(PublicProfile)) and back (null if malformed). */
+export function encodeProfile(p: PublicProfile): string;
+export function decodeProfile(s: string): PublicProfile | null;
+```
+`Checkin` gains `sig: string` and optional `photo: string`.
+
+### Correctness properties (`apps/trail/test/identity.property.test.ts`)
+11. **Round trip:** for any check-in content, `verify(pub, c, await sign(id, c))` is true.
+12. **Tamper evidence:** changing any one signed field (status, member, checkpoint, at, note, lat, lng) makes `verify` false.
+13. **No impersonation:** a signature made with identity A never verifies against identity B's public key.
+14. **Canonical is order-independent:** `canonical` gives the same string for objects with the same fields in any key order.
+15. **Friend codes round-trip:** `decodeProfile(encodeProfile(p))` equals `p`; any random string decodes to null or a valid profile, never throws.

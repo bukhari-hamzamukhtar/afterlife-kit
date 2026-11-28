@@ -60,3 +60,30 @@ raise the alarm early.
    missed checkpoint.
 8. THE SYSTEM SHALL compute these states from data alone, so every device that has the same check-ins shows the same
    state at the same time.
+
+## Requirement 5: Only you can check in as you
+
+**User story:** As a hiker, I want my status to be something only my own phone can set, so that nobody, through a
+mistake or out of malice, can mark me safe when I am not, or in danger when I am fine.
+
+### Acceptance criteria
+1. WHEN the app first opens on a device THE SYSTEM SHALL create a personal identity: a name, a colour and an ECDSA
+   P-256 key pair whose private key never leaves the device.
+2. THE SYSTEM SHALL NOT offer any way to check in as another person.
+3. WHEN a user checks in THE SYSTEM SHALL sign the check-in's canonical content with the device's private key.
+4. WHEN showing statuses, trails or alarms THE SYSTEM SHALL use only check-ins whose signature verifies against the
+   public key of the member they claim to be from; all others SHALL be ignored and counted as rejected.
+5. THE SYSTEM SHALL let users add friends by scanning a QR code or opening a friend link, and add friends to a trip
+   from their friend list.
+
+## Requirement 6: A real map that works with no signal
+
+**User story:** As a trip leader, I want to draw the area of our trip on a real map and save it to every phone, so
+that the map still works on the mountain.
+
+### Acceptance criteria
+1. THE SYSTEM SHALL show a real street/terrain map with a night style in dark mode and a day style in light mode.
+2. WHEN the leader draws a closed boundary and locks it THE SYSTEM SHALL download the map tiles inside it for
+   offline use and save the boundary with the trip.
+3. THE SYSTEM SHALL let the leader place checkpoints by tapping the map.
+4. WHEN a member shares live location THE SYSTEM SHALL show their current position; otherwise their last check-in.
