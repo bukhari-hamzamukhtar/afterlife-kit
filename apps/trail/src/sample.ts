@@ -25,8 +25,18 @@ export async function loadSample(put: Put, me: Identity) {
   const H = 3600_000;
   const M = 60_000;
   await put("settings", "trip", { name: "Blackwood Ridge Loop", area: SAMPLE_AREA as unknown as Json });
-  const others = await Promise.all([createIdentity("Maya", "#ff7ab6"), createIdentity("Daniel", "#7cc8ff"), createIdentity("Grace", "#8ef0a7")]);
-  const party = [others[0]!, others[1]!, others[2]!, me];
+  // Optional demo role: "overdue" makes *this phone* the late hiker, so a real check-in from it clears the alarm.
+  const role = (() => {
+    try {
+      return localStorage.getItem("trail:demoRole");
+    } catch {
+      return null;
+    }
+  })();
+  const party =
+    role === "overdue"
+      ? [me, ...(await Promise.all([createIdentity("Daniel", "#7cc8ff"), createIdentity("Grace", "#8ef0a7"), createIdentity("Leo", "#ffb547")]))]
+      : [...(await Promise.all([createIdentity("Maya", "#ff7ab6"), createIdentity("Daniel", "#7cc8ff"), createIdentity("Grace", "#8ef0a7")])), me];
   for (const p of party) await put("members", p.id, { name: p.name, color: p.color, publicKey: p.publicKey as unknown as Json });
 
   const cps = [
