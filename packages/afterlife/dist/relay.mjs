@@ -41,7 +41,7 @@ var isValidJson = (v) => {
 // src/server/relay.ts
 var OVERLAP_MS = 12e4;
 var MAX_OPS = 500;
-var MAX_BYTES = 256 * 1024;
+var MAX_BYTES = 1024 * 1024;
 var SPACE_RE = /^[A-Za-z0-9_-]{22,64}$/;
 var json = (status, body) => new Response(status === 204 ? null : JSON.stringify(body), {
   status,

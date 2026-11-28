@@ -753,3 +753,111 @@ body,
 .al-bat {
   --bat-body: #4a4170;
 }
+
+/* ---------- decor ---------- */
+.al-decor {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  overflow: hidden;
+}
+.al-decor-hit {
+  pointer-events: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.al-decor svg.al-decor-hit {
+  pointer-events: none;
+}
+.al-decor svg.al-decor-hit g {
+  pointer-events: stroke;
+  stroke-width: 8;
+}
+:root[data-theme="light"] {
+  --decor-web: rgba(60, 40, 90, 0.25);
+  --decor-thread: rgba(60, 40, 90, 0.35);
+  --decor-ghost: rgba(255, 255, 255, 0.95);
+}
+
+/* ---------- brewing / photos ---------- */
+.al-brewing {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(6px);
+}
+.al-photo {
+  margin-bottom: 14px;
+}
+.al-photo-thumb {
+  position: relative;
+  width: 150px;
+  border-radius: 14px;
+  padding: 6px 6px 22px;
+  background: #f4f1ea;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.6);
+}
+.al-photo-thumb img {
+  width: 100%;
+  display: block;
+  border-radius: 8px;
+}
+.al-photo-thumb .al-iconbtn {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 32px;
+  height: 32px;
+  background: var(--bg-2);
+}
+.al-photo-mini {
+  flex: none;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  padding: 0;
+  cursor: zoom-in;
+}
+.al-photo-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.al-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.82);
+}
+.al-lightbox img {
+  max-width: min(92vw, 720px);
+  max-height: 86vh;
+  border-radius: 12px;
+  border: 8px solid #f4f1ea;
+  border-bottom-width: 34px;
+}
+.al-lang-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.al-lang-grid .al-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+[dir="rtl"] .back svg,
+[dir="rtl"] .al-iconbtn.flip svg {
+  transform: scaleX(-1);
+}

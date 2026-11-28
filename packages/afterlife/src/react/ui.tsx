@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import type { Route } from "./router";
 import { Mascot } from "./scare";
+import { play } from "./sound";
 import type { WispMood } from "./Wisp";
 
 /* ------------------------------------------------------------------ */
@@ -39,15 +40,15 @@ export function PageTransition({ route, children }: { route: Route; children: Re
         custom={dir}
         variants={{
           enter: (d: number) =>
-            reduce ? { opacity: 0 } : { opacity: 0, x: 48 * d, filter: "blur(8px)", scale: 0.985 },
+            reduce ? { opacity: 0 } : { opacity: 0, x: 90 * d, filter: "blur(14px)", scale: 0.96, rotate: d * 0.6 },
           center: { opacity: 1, x: 0, filter: "blur(0px)", scale: 1 },
           exit: (d: number) =>
-            reduce ? { opacity: 0 } : { opacity: 0, x: -36 * d, filter: "blur(10px)", scale: 0.985 },
+            reduce ? { opacity: 0 } : { opacity: 0, x: -70 * d, filter: "blur(16px)", scale: 0.95, rotate: -d * 0.6 },
         }}
         initial="enter"
         animate="center"
         exit="exit"
-        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
         style={{ position: "relative" }}
       >
         {children}
@@ -72,6 +73,9 @@ export function Sheet({
 }) {
   const id = useId();
   const wide = typeof matchMedia !== "undefined" && matchMedia("(min-width: 900px)").matches;
+  useEffect(() => {
+    if (open) play("creak");
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -126,7 +130,10 @@ export function Fab({ children, onClick }: { children: ReactNode; onClick: () =>
   return createPortal(
     <motion.button
       className="al-fab"
-      onClick={onClick}
+      onClick={() => {
+        play("pop");
+        onClick();
+      }}
       whileTap={{ scale: 0.92 }}
       whileHover={{ y: -2 }}
       initial={{ scale: 0, rotate: -8 }}
@@ -168,7 +175,10 @@ export function Segmented<T extends string>({
         transition={{ type: "spring", stiffness: 500, damping: 38 }}
       />
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => {
+            play("tick");
+            onChange(o.value);
+          }}>
           {o.label}
         </button>
       ))}
@@ -282,6 +292,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const show = useCallback((text: string, mood: WispMood = "happy") => {
     clearTimeout(timer.current);
+    play(mood === "error" ? "moan" : mood === "idle" ? "pop" : "chime");
     setToast({ id: Date.now(), text, mood });
     timer.current = setTimeout(() => setToast(null), 2600);
   }, []);

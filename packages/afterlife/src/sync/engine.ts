@@ -30,6 +30,7 @@ export interface SyncEngineOptions {
 }
 
 const CHUNK = 500;
+const MAX_CHUNK_BYTES = 700 * 1024;
 
 export function createSyncEngine({
   store,
@@ -74,12 +75,24 @@ export function createSyncEngine({
     }
     set({ state: "syncing", pending: store.pendingCount() });
     try {
+      // Chunk by count and by size, so a batch with photos never exceeds the relay's body limit.
       const out = store.outbox();
-      for (let i = 0; i < out.length; i += CHUNK) {
-        const chunk = out.slice(i, i + CHUNK);
+      let chunk: typeof out = [];
+      let bytes = 0;
+      const flush = async () => {
+        if (!chunk.length) return;
         await relay.push(space, chunk);
         await store.ack(chunk.map((o) => o.id));
+        chunk = [];
+        bytes = 0;
+      };
+      for (const op of out) {
+        const size = JSON.stringify(op).length;
+        if (chunk.length >= CHUNK || (chunk.length && bytes + size > MAX_CHUNK_BYTES)) await flush();
+        chunk.push(op);
+        bytes += size;
       }
+      await flush();
       const res = await relay.pull(space, cursor);
       await store.ingest(res.ops);
       cursor = res.cursor;

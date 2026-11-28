@@ -18,7 +18,7 @@ export interface BlobLike {
 
 export const OVERLAP_MS = 120_000;
 export const MAX_OPS = 500;
-export const MAX_BYTES = 256 * 1024;
+export const MAX_BYTES = 1024 * 1024;
 const SPACE_RE = /^[A-Za-z0-9_-]{22,64}$/;
 
 const json = (status: number, body: unknown) =>

@@ -32,5 +32,9 @@ export { Atmosphere, Fab, PageTransition, Sheet, Segmented, TabBar, EmptyState, 
 export { useRoute, navigate, match } from "./react/router";export { ThemeToggle, useTheme, setThemeMode, type ThemeMode } from "./react/theme";
 export { SpaceSwitcher } from "./react/spaces";
 export { Bat } from "./react/Bat";
-export { Mascot, MascotProvider, ScareTransitions, ScareAlarm, type ScareCharacter } from "./react/scare";
+export { Mascot, MascotProvider, ScareTransitions, ScareAlarm, BatSwarm, triggerScare, type ScareCharacter } from "./react/scare";
 export type { WispMood, WispProps } from "./react/Wisp";
+export { play, sfx, setAmbient, setSoundEnabled, useSoundEnabled, type SfxName } from "./react/sound";
+export { Spider, Cobweb, Pumpkin, Candle, Tombstone, Lantern, EyesInTheDark, DecorLayer } from "./react/decor";
+export { Cauldron, Brewing, SoundToggle, PhotoCapture, PhotoThumb, compressImage } from "./react/extras";
+export { LANGUAGES, LanguagePicker, createI18n, setLang, useLang, type LangCode } from "./react/i18n";
