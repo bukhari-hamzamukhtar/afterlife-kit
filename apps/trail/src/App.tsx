@@ -661,7 +661,7 @@ function MapScreen({ me }: { me: Identity }) {
           <WeatherPanel fc={fc} now={tick} />
         </div>
         <div className="map-card">
-          <MapView dark={theme === "dark"} area={area} checkpoints={cps} people={people} focus={focus} flyTo={fly} height="min(64vh, 560px)" />
+          <MapView dark={theme === "dark"} area={area} cropToArea checkpoints={cps} people={people} focus={focus} flyTo={fly} height="min(64vh, 560px)" />
         </div>
         <div className="legend" role="group" aria-label="Highlight a person">
           {people.map((p) => (
@@ -710,6 +710,17 @@ function PlanScreen({ me }: { me: Identity }) {
   const [sharing, setSharing] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [pickOpen, setPickOpen] = useState(false);
+  const { space } = useAfterlife();
+  const offKey = `trail:offline:${space}`;
+  const [offline, setOffline] = useState(() => localStorage.getItem(offKey) === "1");
+  const saveOffline = async (poly: LngLat[]) => {
+    setDl({ done: 0, total: 1 });
+    const total = await downloadArea(poly, (done, t) => setDl({ done, total: t }));
+    setDl(null);
+    localStorage.setItem(offKey, "1");
+    setOffline(true);
+    toast(`${total} map tiles saved. This map now works with no signal.`, "happy");
+  };
   const memberIds = new Set(members.map((m) => m.id));
   const cps = checkpoints.filter((c) => typeof c.lat === "number").map((c) => ({ id: c.id, name: c.name, at: [c.lng!, c.lat!] as LngLat, label: `ETA ${clock(c.eta)}` }));
 
@@ -775,10 +786,7 @@ function PlanScreen({ me }: { me: Identity }) {
                       setMode("idle");
                       setDraft([]);
                       play("organ");
-                      setDl({ done: 0, total: 1 });
-                      const total = await downloadArea(poly, (done, t) => setDl({ done, total: t }));
-                      setDl(null);
-                      toast(`Area locked. ${total} map tiles saved for offline.`, "happy");
+                      await saveOffline(poly);
                     }}
                   >
                     Close &amp; lock
@@ -807,7 +815,16 @@ function PlanScreen({ me }: { me: Identity }) {
             }
           }}
         />
-        {area && <div className="al-sub" style={{ marginTop: 8 }}>🔒 Trip area locked and saved for offline use on this phone.</div>}
+        {area && (
+          <div className="al-sub" style={{ marginTop: 8, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", whiteSpace: "normal" }}>
+            🔒 Trip area locked{offline ? " · map saved for offline on this phone" : ""}
+            {!offline && (
+              <button className="al-btn" style={{ minHeight: 34 }} onClick={() => void saveOffline(area)}>
+                Save map offline
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       <div className="plan-cols">

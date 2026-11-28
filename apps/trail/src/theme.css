@@ -670,3 +670,8 @@
     position: relative;
   }
 }
+@media (max-width: 520px) {
+  .al-brand {
+    font-size: 25px;
+  }
+}

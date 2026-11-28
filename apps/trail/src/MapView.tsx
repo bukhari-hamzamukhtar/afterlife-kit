@@ -1,7 +1,7 @@
-import maplibregl, { type GeoJSONSource, type Map as MLMap, type RasterTileSource } from "maplibre-gl";
+import maplibregl, { type GeoJSONSource, type Map as MLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef } from "react";
-import { ATTRIBUTION, tileUrl, type LngLat } from "./tiles";
+import { ATTRIBUTION, TILE_URL, type LngLat } from "./tiles";
 
 export interface MapPerson {
   id: string;
@@ -21,6 +21,11 @@ export interface MapCheckpoint {
 
 const empty = { type: "FeatureCollection" as const, features: [] };
 
+const nightPaint = (dark: boolean) =>
+  dark
+    ? { "raster-brightness-min": 0.92, "raster-brightness-max": 0.06, "raster-hue-rotate": 180, "raster-saturation": -0.35, "raster-contrast": 0.12 }
+    : { "raster-brightness-min": 0, "raster-brightness-max": 1, "raster-hue-rotate": 0, "raster-saturation": 0, "raster-contrast": 0 };
+
 export function MapView({
   dark,
   area,
@@ -32,6 +37,7 @@ export function MapView({
   flyTo,
   height = 460,
   className,
+  cropToArea = false,
 }: {
   dark: boolean;
   area?: LngLat[] | null;
@@ -43,6 +49,8 @@ export function MapView({
   flyTo?: { at: LngLat; zoom?: number; key: number } | null;
   height?: number | string;
   className?: string;
+  /** Map tab: the drawn area is a crop, not a drawing. Fit it to the window, hide the outline, fence panning. */
+  cropToArea?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -58,8 +66,8 @@ export function MapView({
       container: box.current,
       style: {
         version: 8,
-        sources: { base: { type: "raster", tiles: [tileUrl(dark)], tileSize: 256, attribution: ATTRIBUTION, maxzoom: 19 } },
-        layers: [{ id: "base", type: "raster", source: "base", paint: { "raster-fade-duration": 250 } }],
+        sources: { base: { type: "raster", tiles: [TILE_URL], tileSize: 256, attribution: ATTRIBUTION, maxzoom: 17 } },
+        layers: [{ id: "base", type: "raster", source: "base", paint: { "raster-fade-duration": 250, ...nightPaint(dark) } }],
       },
       center: [-121.75, 46.86],
       zoom: 11,
@@ -86,11 +94,13 @@ export function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* day / night */
+  /* day / night: invert luminance and swing hues back, so water stays blue and forest stays green */
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    const apply = () => (m.getSource("base") as RasterTileSource | undefined)?.setTiles([tileUrl(dark)]);
+    const apply = () => {
+      for (const [k, v] of Object.entries(nightPaint(dark))) m.setPaintProperty("base", k, v);
+    };
     if (m.isStyleLoaded()) apply();
     else m.once("load", apply);
   }, [dark]);
@@ -102,7 +112,7 @@ export function MapView({
     const draw = () => {
       if (!m.getSource("area")) return;
       (m.getSource("area") as GeoJSONSource).setData(
-        area && area.length > 2 ? { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[...area, area[0]!]] } } : empty,
+        area && area.length > 2 && !cropToArea ? { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[...area, area[0]!]] } } : empty,
       );
       (m.getSource("draft") as GeoJSONSource).setData(
         draft && draft.length
@@ -147,19 +157,32 @@ export function MapView({
         markers.current.push(new maplibregl.Marker({ element: el }).setLngLat(p.at).addTo(m));
       }
 
+      if (!fitted.current && cropToArea && area && area.length > 2) {
+        const b = new maplibregl.LngLatBounds(area[0]!, area[0]!);
+        area.forEach((p) => b.extend(p));
+        m.fitBounds(b, { padding: 8, duration: 1800 });
+        const sw = b.getSouthWest(), ne = b.getNorthEast();
+        const dx = (ne.lng - sw.lng) * 0.15, dy = (ne.lat - sw.lat) * 0.15;
+        m.once("moveend", () => {
+          m.setMaxBounds([[sw.lng - dx, sw.lat - dy], [ne.lng + dx, ne.lat + dy]]);
+          m.setMinZoom(Math.max(0, m.getZoom() - 0.3));
+        });
+        fitted.current = true;
+      }
       if (!fitted.current) {
-        const pts: LngLat[] = [...(area ?? []), ...checkpoints.map((c) => c.at), ...people.flatMap((p) => p.trail)];
+        const focusPts: LngLat[] = [...checkpoints.map((c) => c.at), ...people.flatMap((p) => p.trail)];
+        const pts: LngLat[] = focusPts.length > 1 ? focusPts : [...(area ?? [])];
         if (pts.length > 1) {
           const b = new maplibregl.LngLatBounds(pts[0]!, pts[0]!);
           pts.forEach((p) => b.extend(p));
-          m.fitBounds(b, { padding: 50, duration: 1600, maxZoom: 15 });
+          m.fitBounds(b, { padding: 60, duration: 2200, maxZoom: 15.5 });
           fitted.current = true;
         }
       }
     };
     if (m.getSource("area")) draw();
     else m.once("al-ready" as never, draw);
-  }, [area, draft, checkpoints, people, focus]);
+  }, [area, draft, checkpoints, people, focus, cropToArea]);
 
   useEffect(() => {
     if (flyTo && map.current) map.current.flyTo({ center: flyTo.at, zoom: flyTo.zoom ?? 14, duration: 2200, essential: true });

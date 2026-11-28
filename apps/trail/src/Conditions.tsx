@@ -143,7 +143,7 @@ export function WeatherPanel({ fc, now }: { fc: Forecast | null; now: number }) 
   const maxRain = Math.max(...fc.hourly.map((h) => h.rain));
   return (
     <motion.div className="cond-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-      <div className="cond-label">Weather at the trail</div>
+      <div className="cond-label">Weather</div>
       <div className="cond-wx">
         <motion.span className="cond-icon" animate={{ y: [0, -4, 0] }} transition={{ duration: 3, repeat: Infinity }}>
           {icon}

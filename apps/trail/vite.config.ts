@@ -33,7 +33,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             // Map tiles: cache-first, shared with the "Close & lock" offline downloader.
-            urlPattern: /^https:\/\/a\.basemaps\.cartocdn\.com\//,
+            urlPattern: /^https:\/\/a\.tile\.opentopomap\.org\//,
             handler: "CacheFirst",
             options: { cacheName: "trail-tiles", expiration: { maxEntries: 6000, maxAgeSeconds: 60 * 60 * 24 * 60 }, cacheableResponse: { statuses: [0, 200] } },
           },
