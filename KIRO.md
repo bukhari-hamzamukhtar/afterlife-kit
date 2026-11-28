@@ -87,6 +87,13 @@ now = 11:12 → reported "overdue". (Rule: overdue only after CP1's ETA + 15 min
 The implementation measured lateness from the last check-in, so a hiker would be flagged 15 minutes after every
 check-in. A property derived from the requirement, not from the implementation, is what caught it.
 
+### …and a fourth, a security hole
+Ghost Trail's identity spec (requirement 5, "Only you can check in as you") was implemented by Kiro with five
+properties, all green. Review added property 16: *a check-in is only valid if the signing key belongs to the member id*.
+It failed immediately. Member ids were random, so anyone who could edit the shared member list could swap in their own
+public key under a friend's id and sign check-ins as them. The fix (task 6.1) makes the id self-certifying:
+`id = base64url(SHA-256(crv:x:y))[0..22]`, checked before every signature verification.
+
 ## Credits: spending a small budget well
 The whole build ran on Kiro's free tier. Every headless run got one spec phase, the cheapest capable model, and a
 prompt that named exact files and told the agent not to read anything else. The specs and steering did the thinking,

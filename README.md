@@ -38,18 +38,34 @@ An app built on the kit is just **a schema, some screens, a theme and some copy.
 ## Two apps from one skeleton
 
 ### 1. Ledger After Dark (`apps/ledger`)
-A credit ledger for small shops. Customers, credit given, payments received, live balances,
-monthly collection, and a one-tap WhatsApp reminder. Link a helper's phone with a QR code; both can write
-offline and the books still agree.
+A credit ledger for small shops. Customers, credit given, payments received, live balances and
+monthly collection. Snap a **photo of the receipt** on any entry (compressed on-device, synced like everything else).
+**Reminders** go out through SMS/iMessage, WhatsApp, Telegram, Viber, LINE, WeChat, Messenger or email, written in the
+customer's language: the app ships in 10 languages (English, Spanish, Portuguese, French, Arabic, Hindi, Urdu,
+Indonesian, Swahili, Chinese), and Arabic and Urdu flip the whole UI right-to-left. Link a helper's phone with a QR code;
+both can write offline and the books still agree.
 
 ### 2. Ghost Trail (`apps/trail`)
-Safety check-ins for groups in places with no signal: hikers, field teams, search volunteers. Plan checkpoints
-with ETAs, check in offline with GPS ("OK", "need help", "turned back"), and watch the party's trails on a field
-map that needs no tiles or network. Miss a checkpoint by 15 minutes and you turn **overdue**: a bat swarm and a red
-alarm on every phone that has synced, including the emergency contact's at home. Every check-in spreads whenever
-*any* phone in the party catches a signal.
+Safety check-ins for groups in places with no signal: hikers, field teams, search volunteers.
 
-The overdue rules are a pure module with 10 fast-check properties (`apps/trail/test`).
+- **Plan on a real map.** Locate yourself, draw the trip's boundary on a MapLibre topo map, and lock it: every tile
+  inside (zoom 11–16) is downloaded into the PWA cache, so the map works with zero bars. Tap the map to drop
+  checkpoints with ETAs. The map tab then crops to that area and supports a GPU night mode.
+- **Conditions beside the map.** Local time, a sunset arc with daylight left, and an Open-Meteo forecast (temperature,
+  wind, 6-hour rain) cached per trip, so it survives offline.
+- **Friends, not impersonation.** Each phone forges its own ECDSA P-256 key. Your id *is* `SHA-256(public key)`, so
+  nobody can check in as you: every check-in and live-location ping is signed, and forged ones are rejected on every
+  phone. Add friends by QR or link and pull them into a trip.
+- **Check in offline** with GPS and a photo ("OK", "need help", "turned back"). Miss the next checkpoint's ETA by 15
+  minutes and you turn **overdue**: a bat swarm and a red alarm on every phone that has synced, including the
+  emergency contact's at home. Every check-in spreads whenever *any* phone in the party catches a signal.
+
+The overdue and identity rules are pure modules with 16 fast-check properties (`apps/trail/test`).
+
+### Shared Halloween layer
+Interactive decor (spiders you can pull, candles you blow out, ghosts, lanterns, graves, eyes in the dark), jump-scare
+page transitions with a rotating cast, and a sound engine that synthesizes every effect live with Web Audio
+(no audio files).
 
 ### Two apps, one kit
 Same storage, sync, relay, spaces, Ghost Mode, share links, theming and transitions. Different domain, data model,
@@ -60,7 +76,7 @@ a desktop layout, and multiple spaces (shops / trips) per device.
 
 ```bash
 npm install
-npm test               # unit + fast-check property tests for the sync core
+npm test               # 40 unit + fast-check property tests (kit + Ghost Trail)
 npm run dev:ledger     # http://localhost:5173
 npm run dev:trail      # http://localhost:5174
 ```
@@ -70,9 +86,14 @@ Deploy each app to Vercel with its root directory set to `apps/<name>` and a Ver
 
 ## How Kiro built this
 
-See [`.kiro/`](.kiro): steering docs, the `sync-core` spec (requirements in EARS, design with 10 correctness
-properties, tasks), and hooks that run the property tests on save, typecheck before the agent stops, block
+See [`.kiro/`](.kiro): steering docs, two specs (`sync-core` and `ghost-trail`: requirements in EARS, designs with
+correctness properties, tasks), and hooks that run the property tests on save, typecheck before the agent stops, block
 secrets, and guard the skeleton/app boundary. The full write-up is in [KIRO.md](KIRO.md).
+
+## Credits
+
+Map data © OpenStreetMap contributors, SRTM; map style © OpenTopoMap (CC-BY-SA). Weather by Open-Meteo.
+Demo video voices: ElevenLabs. Music and sound effects: original.
 
 ## License
 
