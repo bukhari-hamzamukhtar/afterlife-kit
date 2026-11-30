@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "spec-skeptic-on-requirements",
+      "description": "When a spec's requirements change, the spec-skeptic agent writes properties for the changed acceptance criteria without reading the implementation.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.kiro[\\/]specs[\\/][^\\/]+[\\/]requirements\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "The requirements file you just saved changed. Use the spec-skeptic agent as a sub-agent: give it this feature's requirements.md and the API contract in its design.md, list the acceptance criteria that changed, and ask it to add properties for them to the app's test/skeptic.property.test.ts. It must not read src/. Report its failing properties and their counterexamples here, and never edit a test to make it pass."
+      }
+    }
+  ]
+}

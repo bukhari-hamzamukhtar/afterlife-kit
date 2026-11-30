@@ -1,6 +1,6 @@
 import maplibregl, { type GeoJSONSource, type Map as MLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ATTRIBUTION, TILE_URL, type LngLat } from "./tiles";
 
 export interface MapPerson {
@@ -18,8 +18,33 @@ export interface MapCheckpoint {
   at: LngLat;
   label: string;
 }
+/** Requirement 9: how far someone could have walked since their last signed position. */
+export interface MapRing {
+  id: string;
+  name: string;
+  center: LngLat;
+  km: number;
+  /** Metres the ring grows per minute. */
+  perMin: number;
+}
 
 const empty = { type: "FeatureCollection" as const, features: [] };
+const NO_RINGS: MapRing[] = [];
+
+/** A closed ring of `steps` points `km` from `center` (spherical destination formula). */
+export function circle(center: LngLat, km: number, steps = 96): LngLat[] {
+  const R = 6371;
+  const [lng0, lat0] = center.map((v) => (v * Math.PI) / 180) as [number, number];
+  const d = Math.max(km, 0.001) / R;
+  const pts: LngLat[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const brg = (2 * Math.PI * i) / steps;
+    const lat = Math.asin(Math.sin(lat0) * Math.cos(d) + Math.cos(lat0) * Math.sin(d) * Math.cos(brg));
+    const lng = lng0 + Math.atan2(Math.sin(brg) * Math.sin(d) * Math.cos(lat0), Math.cos(d) - Math.sin(lat0) * Math.sin(lat));
+    pts.push([(lng * 180) / Math.PI, (lat * 180) / Math.PI]);
+  }
+  return pts;
+}
 
 const nightPaint = (dark: boolean) =>
   dark
@@ -38,6 +63,9 @@ export function MapView({
   height = 460,
   className,
   cropToArea = false,
+  rings = NO_RINGS,
+  glow = 0,
+  fitTo = null,
 }: {
   dark: boolean;
   area?: LngLat[] | null;
@@ -51,6 +79,12 @@ export function MapView({
   className?: string;
   /** Map tab: the drawn area is a crop, not a drawing. Fit it to the window, hide the outline, fence panning. */
   cropToArea?: boolean;
+  /** Search rings to draw (Requirement 9.1). */
+  rings?: MapRing[];
+  /** Change this number to make the locked area glow once. */
+  glow?: number;
+  /** Fit the view to these points (e.g. a search ring). */
+  fitTo?: { points: LngLat[]; key: number } | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -58,21 +92,29 @@ export function MapView({
   const fitted = useRef(false);
   const clickRef = useRef(onClick);
   clickRef.current = onClick;
+  const [noGl, setNoGl] = useState(false);
 
   /* create once */
   useEffect(() => {
     if (!box.current) return;
-    const m = new maplibregl.Map({
-      container: box.current,
-      style: {
-        version: 8,
-        sources: { base: { type: "raster", tiles: [TILE_URL], tileSize: 256, attribution: ATTRIBUTION, maxzoom: 17 } },
-        layers: [{ id: "base", type: "raster", source: "base", paint: { "raster-fade-duration": 250, ...nightPaint(dark) } }],
-      },
-      center: [-121.75, 46.86],
-      zoom: 11,
-      attributionControl: { compact: true },
-    });
+    let m: MLMap;
+    try {
+      m = new maplibregl.Map({
+        container: box.current,
+        style: {
+          version: 8,
+          sources: { base: { type: "raster", tiles: [TILE_URL], tileSize: 256, attribution: ATTRIBUTION, maxzoom: 17 } },
+          layers: [{ id: "base", type: "raster", source: "base", paint: { "raster-fade-duration": 250, ...nightPaint(dark) } }],
+        },
+        center: [-121.735, 46.795],
+        zoom: 11,
+        attributionControl: { compact: true },
+      });
+    } catch {
+      // No WebGL (locked-down browsers, some VMs, old GPUs): keep the rest of the app alive.
+      setNoGl(true);
+      return;
+    }
     m.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), "top-right");
     m.on("load", () => {
       m.addSource("area", { type: "geojson", data: empty });
@@ -83,6 +125,10 @@ export function MapView({
       m.addLayer({ id: "draft-pts", type: "circle", source: "draft", paint: { "circle-color": "#ffcf4a", "circle-radius": 6, "circle-stroke-color": "#000", "circle-stroke-width": 1.5 } });
       m.addSource("route", { type: "geojson", data: empty });
       m.addLayer({ id: "route", type: "line", source: "route", paint: { "line-color": "#ff7a45", "line-width": 3, "line-opacity": 0.7, "line-dasharray": [1, 2] } });
+      m.addSource("rings", { type: "geojson", data: empty });
+      m.addLayer({ id: "rings-fill", type: "fill", source: "rings", paint: { "fill-color": "#ff4d5e", "fill-opacity": 0.1 } });
+      m.addLayer({ id: "rings-glow", type: "line", source: "rings", paint: { "line-color": "#ff4d5e", "line-width": 12, "line-opacity": 0.25, "line-blur": 8 } });
+      m.addLayer({ id: "rings-line", type: "line", source: "rings", paint: { "line-color": "#ff8a95", "line-width": 2.5, "line-dasharray": [3, 2] } });
       m.addSource("trails", { type: "geojson", data: empty });
       m.addLayer({ id: "trails-glow", type: "line", source: "trails", paint: { "line-color": ["get", "color"], "line-width": 10, "line-opacity": ["get", "glow"], "line-blur": 6 } });
       m.addLayer({ id: "trails", type: "line", source: "trails", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 4, "line-opacity": ["get", "op"] } });
@@ -138,6 +184,14 @@ export function MapView({
             geometry: { type: "LineString" as const, coordinates: p.trail },
           })),
       });
+      (m.getSource("rings") as GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features: rings.map((r) => ({
+          type: "Feature" as const,
+          properties: { id: r.id },
+          geometry: { type: "Polygon" as const, coordinates: [circle(r.center, r.km)] },
+        })),
+      });
 
       markers.current.forEach((mk) => mk.remove());
       markers.current = [];
@@ -182,11 +236,66 @@ export function MapView({
     };
     if (m.getSource("area")) draw();
     else m.once("al-ready" as never, draw);
-  }, [area, draft, checkpoints, people, focus, cropToArea]);
+  }, [area, draft, checkpoints, people, focus, cropToArea, rings]);
 
   useEffect(() => {
     if (flyTo && map.current) map.current.flyTo({ center: flyTo.at, zoom: flyTo.zoom ?? 14, duration: 2200, essential: true });
   }, [flyTo]);
 
+  /* a search ring breathes, so it reads as alive and urgent */
+  const hasRings = rings.length > 0;
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !hasRings) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = () => {
+      if (m.getLayer("rings-fill")) {
+        const k = (Math.sin((performance.now() - t0) / 520) + 1) / 2;
+        m.setPaintProperty("rings-fill", "fill-opacity", 0.06 + 0.12 * k);
+        m.setPaintProperty("rings-glow", "line-opacity", 0.15 + 0.35 * k);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [hasRings]);
+
+  /* the locked area glows once, then settles */
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !glow) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const run = () => {
+      if (!m.getLayer("area-fill")) return;
+      const t = (performance.now() - t0) / 1600;
+      const k = t >= 1 ? 0 : Math.sin(Math.PI * t);
+      m.setPaintProperty("area-fill", "fill-color", k > 0 ? "#ffcf4a" : "#7cc8ff");
+      m.setPaintProperty("area-fill", "fill-opacity", 0.08 + 0.42 * k);
+      m.setPaintProperty("area-line", "line-color", k > 0 ? "#ffcf4a" : "#7cc8ff");
+      m.setPaintProperty("area-line", "line-width", 2 + 4 * k);
+      if (t < 1) raf = requestAnimationFrame(run);
+    };
+    raf = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(raf);
+  }, [glow]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !fitTo || fitTo.points.length < 2) return;
+    const b = new maplibregl.LngLatBounds(fitTo.points[0]!, fitTo.points[0]!);
+    fitTo.points.forEach((p) => b.extend(p));
+    m.fitBounds(b, { padding: 40, duration: 2000, maxZoom: 15.5 });
+  }, [fitTo]);
+
+  if (noGl)
+    return (
+      <div className={`map-box map-nogl ${className ?? ""}`} style={{ height }} role="note">
+        <span aria-hidden>🗺️</span>
+        <b>This browser can&apos;t draw the map</b>
+        <span>WebGL is turned off here. Check-ins, alarms, search rings and the trail profile all still work.</span>
+      </div>
+    );
   return <div ref={box} className={`map-box ${className ?? ""}`} style={{ height }} />;
 }

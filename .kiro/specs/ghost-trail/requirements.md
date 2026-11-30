@@ -87,3 +87,56 @@ that the map still works on the mountain.
    offline use and save the boundary with the trip.
 3. THE SYSTEM SHALL let the leader place checkpoints by tapping the map.
 4. WHEN a member shares live location THE SYSTEM SHALL show their current position; otherwise their last check-in.
+
+## Requirement 7: Arrival times that know the terrain
+
+**User story:** As a trip leader, I want each checkpoint's arrival time to account for the climb, so that the plan
+matches the mountain and not a flat map.
+
+### Acceptance criteria
+1. WHEN the leader places a checkpoint THE SYSTEM SHALL look up the ground elevation at that point and show it on
+   the checkpoint, in the plan and on the map.
+2. WHEN a checkpoint follows another THE SYSTEM SHALL sample the ground elevation along the straight line between
+   them (one sample at least every 100 m, at most 50 samples, both ends included) and show the leg's distance,
+   total climb and total descent.
+3. THE SYSTEM SHALL predict the leg's walking time with the published hiking-speed model of Wood et al. (2023,
+   PLOS ONE 18(12): e0295848), applied to each sampled segment and summed.
+4. WHEN a leg is predicted THE SYSTEM SHALL pre-fill the checkpoint's expected arrival as the previous checkpoint's
+   expected arrival plus the predicted walking time, and the leader SHALL be able to change it.
+5. THE SYSTEM SHALL store the elevation, the leg summary and the sampled elevation profile with the checkpoint, so
+   every phone in the party can show them with no signal.
+6. IF the elevation lookup fails THEN THE SYSTEM SHALL save the checkpoint with the leader's arrival time and no leg,
+   and that checkpoint SHALL use the fixed grace rule of 4.2.
+
+## Requirement 8: A grace window that fits the leg
+
+**User story:** As the emergency contact at home, I want an alarm that is quick on short easy legs and patient on
+long climbs, so that I trust it when it rings.
+
+### Acceptance criteria
+1. A checkpoint with a predicted leg SHALL have a **grace window** of the larger of 10 minutes and 23.68% of the
+   leg's predicted walking time (the model's published average error). A checkpoint without a leg SHALL keep the
+   fixed 15-minute grace.
+2. A member's **due time** at their next checkpoint SHALL be the later of (a) that checkpoint's planned arrival and
+   (b) the time of the member's first verified check-in at the checkpoint they last reached plus the leg's predicted
+   walking time. A late arrival moves the next deadline back; an early arrival never makes it earlier than planned.
+3. WHEN the current time is later than the due time plus the grace window THE SYSTEM SHALL mark the member `overdue`
+   and report how late they are, measured from the due time.
+4. THE SYSTEM SHALL show, for every member on the trail, when they are due at their next checkpoint and the size of
+   its grace window; for an overdue member, how far past due they are.
+5. Requirements 4.3 to 4.8 SHALL continue to hold.
+
+## Requirement 9: The search ring
+
+**User story:** As the emergency contact, when someone goes overdue I want to see how far they could have walked, so
+that I can tell rescuers where to start.
+
+### Acceptance criteria
+1. WHEN a member is `overdue` or needs `help` THE SYSTEM SHALL draw a ring on the map centred on their latest signed
+   position (a verified check-in or a signed live-location ping, whichever is newer).
+2. The ring's radius SHALL be the distance covered at the model's flat-ground walking speed during the time since that
+   position was signed, never negative and never more than 30 km. Search-and-rescue planners call this area the
+   theoretical search area.
+3. THE SYSTEM SHALL grow the ring as time passes and show its radius and how fast it grows.
+4. WHEN a newer signed position arrives THE SYSTEM SHALL re-centre the ring on it and restart its growth.
+5. The overdue alarm SHALL offer an action that opens the map on that member's search ring.

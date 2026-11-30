@@ -94,3 +94,87 @@ export function decodeProfile(s: string): PublicProfile | null;
 13. **No impersonation:** a signature made with identity A never verifies against identity B's public key.
 14. **Canonical is order-independent:** `canonical` gives the same string for objects with the same fields in any key order.
 15. **Friend codes round-trip:** `decodeProfile(encodeProfile(p))` equals `p`; any random string decodes to null or a valid profile, never throws.
+
+## Terrain, grace windows and the search ring (Requirements 7–9)
+
+### Model
+Wood, Mackaness, Simpson & Armstrong (2023), *Improved prediction of hiking speeds using a data driven approach*,
+PLOS ONE 18(12): e0295848, Eq. 1 and Table 2: `v = exp(a + b·φ + c·θ + d·θ²)` km/h, where θ is the walking slope
+in degrees (positive uphill) and φ the hill slope in degrees. We use the coefficients for off-road terrain with
+unknown obstruction, the closest match to a mountain trail: `a = 1.536, b = -0.00731, c = -0.00965, d = -0.00187`.
+A leg is a straight line between two checkpoints, so it walks the slope it crosses: we take `φ = |θ|`.
+On their test set the model's average error is 23.68% (Table 3; Tobler's hiking function: 26.17%). That figure
+sizes the grace window. Flat-ground speed is `exp(1.536) ≈ 4.65 km/h`; it sets how fast the search ring grows.
+
+Elevation comes from the Open-Meteo Elevation API (Copernicus DEM GLO-90, free, no key, CORS enabled), fetched while
+planning, when the leader still has signal, and stored in the checkpoint document.
+
+### Data
+`checkpoints` documents gain two optional fields:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `ele` | number | ground elevation at the checkpoint, metres |
+| `leg` | `{ from: string; km: number; up: number; down: number; mins: number; profile: number[] }` | the leg that ends here: previous checkpoint id, straight-line distance, total climb and descent in metres, predicted walking minutes, sampled elevations from the previous checkpoint to this one |
+
+### Pure module: `apps/trail/src/terrain.ts`
+```ts
+export type LngLat = [number, number];
+export interface Leg { from: string; km: number; up: number; down: number; mins: number; profile: number[] }
+
+/** Wood et al. (2023) off-road coefficients. */
+export const WOOD: { a: number; b: number; c: number; d: number };
+/** Table 3 average error, 0.2368. */
+export const MODEL_ERROR: number;
+/** Walking speed in km/h for a walking slope in degrees (positive uphill), with φ = |θ|. Always > 0. */
+export function speedKmh(slopeDeg: number): number;
+/** Flat-ground speed, speedKmh(0). */
+export const FLAT_KMH: number;
+/** Great-circle distance in km (haversine, R = 6371 km). Points are [lng, lat]. */
+export function haversineKm(a: LngLat, b: LngLat): number;
+/** Points evenly spaced on the straight line a→b, both ends included: n = clamp(ceil(km / 0.1) + 1, 2, 50). */
+export function samplePoints(a: LngLat, b: LngLat): LngLat[];
+/** Leg summary from a straight-line distance and elevations sampled at equal spacing along it (≥ 2 values).
+ *  Each segment has length km / (n - 1), slope atan(Δh / Δd) in degrees and time length / speedKmh(slope). */
+export function legFrom(from: string, km: number, profile: number[]): Leg;
+/** Grace window in ms: a leg → max(10 min, MODEL_ERROR × leg.mins); no leg → GRACE_MS. */
+export function graceFor(leg: Leg | null | undefined): number;
+/** Search-ring radius in km after `elapsedMs` since the last signed position: clamp(h × FLAT_KMH, 0, 30). */
+export function searchRadiusKm(elapsedMs: number): number;
+```
+
+### Changes to `apps/trail/src/logic.ts`
+- `Checkpoint` gains `ele?: number` and `leg?: Leg`.
+- `MemberState` `on-track` gains `due?: number; grace?: number`; `overdue` gains `due: number; grace: number`.
+- New `dueAt(member, cps, all, grace?): { next: Checkpoint; due: number; grace: number } | null` implementing 8.1–8.2.
+  The `grace` parameter (default `GRACE_MS`) applies only to checkpoints without a leg, so checkpoints without legs
+  behave exactly as before.
+- `memberState` marks `overdue` when `now > due + grace`, with `lateBy = now - due` (8.3).
+
+### Correctness properties (`apps/trail/test/terrain.property.test.ts`)
+17. **Speed is positive and capped:** for every slope in [-60°, 60°], `0 < speedKmh(θ) ≤ 4.66`. _7.3_
+18. **Climbing costs time:** for a fixed distance, raising the end of an uphill profile never makes the leg faster.
+    And while every segment is below the model's critical gradient (14°; Wood et al. report 14–16° uphill), a leg's
+    minutes never decrease when its distance grows with the same profile. _7.3_
+    (The first draft of this property had no slope limit, and its test failed: above the critical gradient the model
+    says a longer, gentler path is faster. That is real, and it is why trails switchback.)
+19. **Climb accounting:** `up ≥ 0`, `down ≥ 0` and `up - down = last - first` of the profile. _7.2_
+20. **Grace window:** `graceFor(leg) ≥ 10 min` and never decreases as `leg.mins` grows; `graceFor(undefined) = GRACE_MS`. _8.1_
+21. **Backwards compatible:** if no checkpoint has a leg, `memberState` equals the 4.2 rule (`now > eta + grace`) for
+    every input. _8.1, 8.5_
+22. **Never stricter than the plan:** whenever a member is `overdue`, `now > next.eta + grace` holds too. _8.2_
+23. **A late arrival moves the deadline:** if the member's first check-in at the previous checkpoint is at `t`, they are
+    not `overdue` at the next one before `t + leg.mins + grace`. _8.2_
+24. **The ring only grows:** `searchRadiusKm(0) = 0`, it is non-decreasing in time, never above 30, and equal to
+    `h × FLAT_KMH` below the cap. _9.2, 9.3_
+
+### UI
+- **Plan → new checkpoint:** while the sheet opens, the elevation and the leg are fetched (a cauldron "reading the
+  mountain" loader). The sheet shows the elevation, a mini profile of the leg, distance, climb and descent, and
+  "Nyx reads the terrain: about 1 h 12 min". The arrival field is pre-filled (badge: terrain-aware) and stays editable.
+- **Lock the area:** after the tiles are saved the locked area glows on the plan map, then the app moves to the Map tab,
+  which crops to it. A "Place campfires" button there leads back to checkpoint placement.
+- **Map:** campfire labels carry the elevation; a trail-profile strip under the map shows the whole route's elevation
+  with the campfires on it; an overdue member gets a pulsing fog ring with its radius and growth rate.
+- **Party:** each card shows "due 10:42 · grace 14 min" or "40 min past due · grace was 10 min".
+- **Alarm:** names the grace window that was exceeded and offers **Show search ring**.

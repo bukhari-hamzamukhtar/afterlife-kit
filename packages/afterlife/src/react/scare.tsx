@@ -292,6 +292,7 @@ export function ScareAlarm({
   onDismiss,
   character = "bats",
   tone = "danger",
+  secondary,
 }: {
   open: boolean;
   title: string;
@@ -300,6 +301,8 @@ export function ScareAlarm({
   onDismiss: () => void;
   character?: ScareCharacter;
   tone?: "danger" | "calm";
+  /** Optional second action, e.g. "Show on the map". Dismisses the alarm too. */
+  secondary?: { label: string; onClick: () => void };
 }) {
   const reduce = useReducedMotion() ?? false;
   useEffect(() => {
@@ -351,6 +354,19 @@ export function ScareAlarm({
             >
               {action}
             </button>
+            {secondary && (
+              <button
+                className="al-btn al-btn--block"
+                style={{ marginTop: 8 }}
+                onClick={() => {
+                  play("whoosh");
+                  secondary.onClick();
+                  onDismiss();
+                }}
+              >
+                {secondary.label}
+              </button>
+            )}
           </motion.div>
         </motion.div>
       )}

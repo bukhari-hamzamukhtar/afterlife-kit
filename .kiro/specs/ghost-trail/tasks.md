@@ -35,3 +35,31 @@
         link, so an attacker could replace a member's key and sign check-ins as them. Ids are now self-certifying
         (`idForKey` = SHA-256 of the public key) and `verified` rejects keys that don't match their id. Property 16
         (`identity.property.test.ts`) proves a swapped key can't impersonate. _Requirements: 5.2, 5.4_
+
+- [x] 7. Terrain model, grace windows and search ring (pure)
+  - [x] 7.1 `apps/trail/src/terrain.ts` per design.md: WOOD, MODEL_ERROR, speedKmh, FLAT_KMH, haversineKm,
+        samplePoints, legFrom, graceFor, searchRadiusKm _Requirements: 7.2, 7.3, 8.1, 9.2_
+  - [x] 7.2 `logic.ts`: `ele`/`leg` on Checkpoint, `dueAt`, and `memberState` with due times and grace windows;
+        checkpoints without a leg keep the old rule _Requirements: 8.1–8.5_
+  - [x] 7.3 `apps/trail/test/terrain.property.test.ts`: properties 17–24 with fast-check (≥200 runs each)
+  - [x] 7.4 Review fixes. The first implementation's own properties could not see its biggest bug, because they
+        only compared legs with each other. The requirement-derived properties (task 8) failed at once:
+        `legFrom` took the slope as `atan(Δh in metres / segment in km)`, so every rise looked like a wall.
+        Counterexample: a 50 m segment rising 1 m was predicted at 4,152,835 minutes (about 7.9 years) instead of
+        0.6. Also fixed: the first checkpoint ignored its own grace window (8.1), and `logic.ts` and `terrain.ts`
+        imported values from each other. The first draft of property 18 was too strong and is restated in design.md
+        (above the 14° critical gradient a longer, gentler path is faster). _Requirements: 7.3, 8.1_
+
+- [x] 8. Independent properties (the spec-skeptic method)
+  - [x] 8.1 `apps/trail/test/skeptic.property.test.ts`: properties written from requirements 7–9 alone, each checked
+        against an oracle built from the requirement text, never from `src/`. The `spec-skeptic` agent
+        (`.kiro/agents/spec-skeptic.md`) packages the method with no read access to `src/`, and the
+        `spec-skeptic-on-requirements` hook calls it whenever a requirements file changes. Every failure is either a
+        bug to fix in 7.x or a wrong reading of the spec to clarify in requirements.md.
+
+- [ ] 9. Screens
+  - [ ] 9.1 Elevation lookup (`elevation.ts`, Open-Meteo, cached in the checkpoint doc) _7.1, 7.2, 7.5, 7.6_
+  - [ ] 9.2 Plan: terrain-aware checkpoint sheet; lock → glow → Map tab _7.1–7.4_
+  - [ ] 9.3 Map: elevation on campfires, trail-profile strip, search ring _7.1, 9.1–9.4_
+  - [ ] 9.4 Party and alarm: due time, grace window, Show search ring _8.4, 9.5_
+  - [ ] 9.5 Sample trip on real terrain (Paradise, Mount Rainier), legs from real elevations

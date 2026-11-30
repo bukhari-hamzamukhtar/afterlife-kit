@@ -1,3 +1,7 @@
+import { GRACE_MS, graceFor, type Leg } from "./terrain";
+
+export { GRACE_MS };
+
 export type CheckinStatus = "ok" | "help" | "turned-back";
 
 export interface Checkpoint {
@@ -6,6 +10,8 @@ export interface Checkpoint {
   eta: number;
   lat?: number;
   lng?: number;
+  ele?: number;
+  leg?: Leg;
 }
 
 export interface Checkin {
@@ -24,13 +30,11 @@ export interface Checkin {
 }
 
 export type MemberState =
-  | { kind: "on-track"; next: Checkpoint | null }
-  | { kind: "overdue"; next: Checkpoint; lateBy: number }
+  | { kind: "on-track"; next: Checkpoint | null; due?: number; grace?: number }
+  | { kind: "overdue"; next: Checkpoint; lateBy: number; due: number; grace: number }
   | { kind: "help"; at: Checkin }
   | { kind: "safe-out"; at: Checkin }
   | { kind: "finished" };
-
-export const GRACE_MS = 15 * 60_000;
 
 /** Checkpoints sorted by eta, ties broken by id. */
 export function orderCheckpoints(cps: Checkpoint[]): Checkpoint[] {
@@ -74,24 +78,86 @@ export function nextCheckpoint(member: string, cps: Checkpoint[], all: Checkin[]
   return ordered[reachedIndex(member, ordered, all) + 1] ?? null;
 }
 
-/** Requirements 4.2–4.6, evaluated at `now`. `lateBy` is measured from the missed checkpoint's ETA. */
+/**
+ * Due time calculation: Requirement 8.1–8.2.
+ * Returns the next checkpoint, due time, and grace window.
+ * If no leg exists, uses the fixed grace (GRACE_MS).
+ * Due time is the later of:
+ *   (a) the checkpoint's planned ETA
+ *   (b) the member's first check-in at the previous checkpoint + the leg's predicted walking time
+ */
+export function dueAt(
+  member: string,
+  cps: Checkpoint[],
+  all: Checkin[],
+  grace?: number,
+): { next: Checkpoint; due: number; grace: number } | null {
+  const ordered = orderCheckpoints(cps);
+  const reached = reachedIndex(member, ordered, all);
+
+  const next = ordered[reached + 1];
+  if (!next) return null;
+  // 8.1: a checkpoint with a leg gets its own grace window; one without keeps the fixed grace.
+  const effectiveGrace = next.leg ? graceFor(next.leg) : (grace ?? GRACE_MS);
+
+  // Nothing reached yet, or no leg: the planned arrival is the deadline (4.2).
+  const prev = reached >= 0 ? ordered[reached] : undefined;
+  if (!prev || !next.leg) return { next, due: next.eta, grace: effectiveGrace };
+
+  // 8.2: the first verified check-in at the checkpoint they last reached, plus the predicted walk.
+  const firstAtPrev = checkinsOf(member, all).find((ci) => ci.checkpoint === prev.id);
+  const rebased = firstAtPrev ? firstAtPrev.at + next.leg.mins * 60_000 : -Infinity;
+  return { next, due: Math.max(next.eta, rebased), grace: effectiveGrace };
+}
+
+/**
+ * Requirements 4.2–4.6 and 8.3, evaluated at `now`.
+ * - overdue when `now > due + grace`, with `lateBy = now - due`
+ * - checkpoints without a leg use the fixed 15-minute grace and eta-based due
+ * - checkpoints with a leg use the terrain-aware due time and grace window
+ */
 export function memberState(
   member: string,
   cps: Checkpoint[],
   all: Checkin[],
   now: number,
-  grace: number = GRACE_MS,
+  grace?: number,
 ): MemberState {
   const ordered = orderCheckpoints(cps);
   const mine = checkinsOf(member, all);
   const last = mine[mine.length - 1];
+
   if (last?.status === "help") return { kind: "help", at: last };
   if (last?.status === "turned-back") return { kind: "safe-out", at: last };
+
   const reached = reachedIndex(member, ordered, all);
   if (ordered.length > 0 && reached === ordered.length - 1) return { kind: "finished" };
+
   const next = ordered[reached + 1] ?? null;
-  if (next && now > next.eta + grace) return { kind: "overdue", next, lateBy: now - next.eta };
-  return { kind: "on-track", next };
+  if (!next) return { kind: "on-track", next: null };
+
+  // Calculate due time and grace using dueAt
+  const dueInfo = dueAt(member, cps, all, grace);
+  if (!dueInfo) return { kind: "on-track", next: null };
+
+  const { due, grace: effectiveGrace } = dueInfo;
+
+  if (now > due + effectiveGrace) {
+    return {
+      kind: "overdue",
+      next,
+      lateBy: now - due,
+      due,
+      grace: effectiveGrace,
+    };
+  }
+
+  return {
+    kind: "on-track",
+    next,
+    due,
+    grace: effectiveGrace,
+  };
 }
 
 /** Project lat/lng points into an SVG box (equirectangular, cos(lat) corrected, padded, aspect preserved). */

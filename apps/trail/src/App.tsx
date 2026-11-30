@@ -4,6 +4,7 @@ import {
   Bat,
   Brewing,
   Candle,
+  Cauldron,
   DecorLayer,
   EmptyState,
   EyesInTheDark,
@@ -40,12 +41,15 @@ import {
   type Json,
 } from "@afterlife/kit";
 import { TimePanel, WeatherPanel, useConditions } from "./Conditions";
+import { kmText, metres, minsText, readTerrain, type Terrain } from "./elevation";
 import { FriendsSheet } from "./Friends";
 import { keyMatchesId, sign, verify, type Identity, type PublicProfile } from "./identity";
 import { GRACE_MS, checkinsOf, memberState, nextCheckpoint, orderCheckpoints, type Checkin, type CheckinStatus, type Checkpoint, type MemberState } from "./logic";
-import { MapView, type MapPerson } from "./MapView";
+import { MapView, circle, type MapPerson, type MapRing } from "./MapView";
 import { consumeFriendParam, makeMe, publicOf, useFriends, useMe } from "./people";
+import { LegSparkline, TrailProfile } from "./Profile";
 import { loadSample } from "./sample";
+import { FLAT_KMH, graceFor, searchRadiusKm } from "./terrain";
 import { centroid, downloadArea, type LngLat } from "./tiles";
 
 /* ---------------- data ---------------- */
@@ -84,16 +88,62 @@ function useVerified(checkins: Checkin[], members: Member[]) {
   return { ok, rejected };
 }
 
+/** Live-location pings are signed like check-ins; show only the ones whose signature belongs to the member (5.4, 9.1). */
+function useVerifiedPings(pings: (Ping & { id: string })[], members: Member[]) {
+  const [, bump] = useState(0);
+  const keys = useMemo(() => new Map(members.map((m) => [m.id, m.publicKey as unknown as JsonWebKey])), [members]);
+  const content = (p: Ping & { id: string }) => ({ member: p.id, checkpoint: "live", status: "ok" as const, note: "", at: p.at, lat: p.lat, lng: p.lng });
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      let changed = false;
+      for (const p of pings) {
+        const k = `ping:${p.id}:${p.at}:${p.sig}`;
+        if (verdicts.has(k)) continue;
+        const pub = keys.get(p.id);
+        if (!pub) continue;
+        verdicts.set(k, !!p.sig && (await keyMatchesId(p.id, pub)) && (await verify(pub, content(p), p.sig)));
+        changed = true;
+      }
+      if (alive && changed) bump((n) => n + 1);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [pings, keys]);
+  return pings.filter((p) => verdicts.get(`ping:${p.id}:${p.at}:${p.sig}`) === true);
+}
+
 function useTrip() {
   const members = useCollection<MemberDoc>("members") as unknown as Member[];
-  const rawCps = useCollection<{ name: string; eta: number; lat?: number; lng?: number }>("checkpoints");
+  const rawCps = useCollection<{ name: string; eta: number; lat?: number; lng?: number; ele?: number; leg?: Json }>("checkpoints");
   const rawCheckins = useCollection<Record<string, Json>>("checkins") as unknown as Checkin[];
   const trip = useDoc<{ name: string; area?: Json }>("settings", "trip");
-  const pings = useCollection<Ping>("pings") as unknown as (Ping & { id: string })[];
-  const checkpoints = useMemo(() => orderCheckpoints(rawCps as Checkpoint[]), [rawCps]);
+  const rawPings = useCollection<Ping>("pings") as unknown as (Ping & { id: string })[];
+  const checkpoints = useMemo(() => orderCheckpoints(rawCps as unknown as Checkpoint[]), [rawCps]);
   const { ok: checkins, rejected } = useVerified(rawCheckins, members);
+  const pings = useVerifiedPings(rawPings, members);
   const area = (trip?.area as unknown as LngLat[] | undefined) ?? null;
   return { members, checkpoints, checkins, rejected, pings, area, tripName: trip?.name };
+}
+
+/** Requirement 9.1: a member's latest signed position, from a verified check-in or a verified live ping. */
+function lastFix(id: string, checkins: Checkin[], pings: (Ping & { id: string })[]): { at: LngLat; t: number } | null {
+  const ci = checkinsOf(id, checkins)
+    .filter((c) => typeof c.lat === "number" && typeof c.lng === "number")
+    .at(-1);
+  const p = pings.find((x) => x.id === id);
+  const a = ci ? { at: [ci.lng!, ci.lat!] as LngLat, t: ci.at } : null;
+  const b = p ? { at: [p.lng, p.lat] as LngLat, t: p.at } : null;
+  if (a && b) return b.t > a.t ? b : a;
+  return a ?? b;
+}
+
+/** Requirement 9.2–9.3: the ring for someone who is overdue or needs help. */
+function ringFor(m: Member, checkins: Checkin[], pings: (Ping & { id: string })[], now: number): MapRing | null {
+  const fix = lastFix(m.id, checkins, pings);
+  if (!fix) return null;
+  return { id: m.id, name: m.name, center: fix.at, km: searchRadiusKm(now - fix.t), perMin: (FLAT_KMH * 1000) / 60 };
 }
 
 function useNow(ms = 20_000) {
@@ -290,10 +340,11 @@ function useLiveSetting(space: string): [boolean, (v: boolean) => void] {
 }
 
 /* ---------------- party ---------------- */
+/** Requirement 8.4: when they are due, and how much grace the leg gives them. */
 function stateLabel(s: MemberState): string {
   switch (s.kind) {
     case "overdue":
-      return `${mins(s.lateBy)} overdue · ${s.next.name}`;
+      return `${mins(s.lateBy)} past due · ${s.next.name} · grace was ${mins(s.grace)}`;
     case "help":
       return "Needs help";
     case "safe-out":
@@ -301,7 +352,7 @@ function stateLabel(s: MemberState): string {
     case "finished":
       return "Made it";
     default:
-      return s.next ? `Next: ${s.next.name} by ${clock(s.next.eta)}` : "On track";
+      return s.next ? `Due at ${s.next.name} ${clock(s.due ?? s.next.eta)} · grace ${mins(s.grace ?? GRACE_MS)}` : "On track";
   }
 }
 const rank = (s: MemberState) => ({ help: 0, overdue: 1, "on-track": 2, "safe-out": 3, finished: 4 })[s.kind];
@@ -422,6 +473,12 @@ function PartyScreen({ me }: { me: Identity }) {
                   <span className={`chip ${s.kind}`} style={{ display: "inline-block", marginTop: 8 }}>
                     {stateLabel(s)}
                   </span>
+                  {(s.kind === "on-track" || s.kind === "overdue") && s.next?.leg && (
+                    <span className="terrain-note">
+                      ⛰ {checkpoints.find((c) => c.id === s.next!.leg!.from)?.name ?? "Last campfire"} → {s.next.name}:{" "}
+                      {s.next.leg.up >= s.next.leg.down ? `↑${Math.round(s.next.leg.up)} m` : `↓${Math.round(s.next.leg.down)} m`}, {minsText(s.next.leg.mins)} at a hiker's pace
+                    </span>
+                  )}
                 </span>
                 {last?.photo && <CheckinPhoto id={last.photo} />}
               </div>
@@ -459,7 +516,7 @@ function SampleButton({ me }: { me: Identity }) {
 
 /* ---------------- alarms (Requirement 4.7) ---------------- */
 function Alarms() {
-  const { members, checkpoints, checkins } = useTrip();
+  const { members, checkpoints, checkins, pings } = useTrip();
   const { space } = useAfterlife();
   const now = useNow(15_000);
   const key = `trail:seen:${space}`;
@@ -489,16 +546,19 @@ function Alarms() {
     const l = mine[mine.length - 1];
     return l ? `${ago(l.at, now)}${l.note ? `: “${l.note}”` : ""}` : "never";
   };
+  const ring = next ? ringFor(next.m, checkins, pings, now) : null;
   return (
     <ScareAlarm
       open={!!next}
       title={next ? (next.s.kind === "help" ? `${next.m.name} needs help` : `${next.m.name} missed ${next.s.next.name}`) : ""}
       action="I'm on it"
       onDismiss={dismiss}
+      secondary={ring && next ? { label: `👻 Show ${next.m.name}'s search ring`, onClick: () => navigate(`/map/ring/${next.m.id}`) } : undefined}
     >
       {next?.s.kind === "overdue" && (
         <>
-          Expected at {next.s.next.name} by {clock(next.s.next.eta)}, now {mins(next.s.lateBy)} late.
+          Due at {next.s.next.name} by {clock(next.s.due)}
+          {next.s.next.leg ? ` (terrain-aware: ↑${Math.round(next.s.next.leg.up)} m)` : ""}, now {mins(next.s.lateBy)} late: past the {mins(next.s.grace)} grace window.
           <br />
           Last seen {lastOf(next.m.id)}
         </>
@@ -508,6 +568,11 @@ function Alarms() {
           Sent {ago(next.s.at.at, now)}
           {next.s.at.note ? `: “${next.s.at.note}”` : ""}
         </>
+      )}
+      {ring && (
+        <div className="alarm-ring">
+          Search ring: <b>{kmText(ring.km)}</b> around the last signed position, growing {Math.round(ring.perMin)} m a minute.
+        </div>
       )}
     </ScareAlarm>
   );
@@ -638,17 +703,37 @@ function MapSideDecor({ side, children }: { side: "left" | "right"; children?: R
 }
 
 function MapScreen({ me }: { me: Identity }) {
-  const { checkpoints, area } = useTrip();
+  const { checkpoints, area, members, checkins, pings } = useTrip();
   const { theme } = useTheme();
   const { space } = useAfterlife();
-  const now = useNow(15_000);
+  const route = useRoute();
+  const now = useNow(5_000);
   const people = usePeople(now);
   const firstCp = checkpoints.find((c) => typeof c.lat === "number");
   const center: LngLat | null = area && area.length > 2 ? centroid(area) : firstCp ? [firstCp.lng!, firstCp.lat!] : people.find((p) => p.at)?.at ?? null;
   const { fc, now: tick } = useConditions(space, center);
   const [focus, setFocus] = useState<string | null>(null);
-  const cps = checkpoints.filter((c) => typeof c.lat === "number").map((c) => ({ id: c.id, name: c.name, at: [c.lng!, c.lat!] as LngLat, label: c.eta > now ? `ETA ${clock(c.eta)}` : "passed" }));
+  const cps = checkpoints
+    .filter((c) => typeof c.lat === "number")
+    .map((c) => ({ id: c.id, name: c.name, at: [c.lng!, c.lat!] as LngLat, label: `${typeof c.ele === "number" ? `⛰ ${metres(c.ele)} · ` : ""}${c.eta > now ? `ETA ${clock(c.eta)}` : "passed"}` }));
   const [fly, setFly] = useState<{ at: LngLat; zoom?: number; key: number } | null>(null);
+  const [fitTo, setFitTo] = useState<{ points: LngLat[]; key: number } | null>(null);
+
+  /* Requirement 9: a ring for everyone who is overdue or needs help */
+  const danger = members.map((m) => ({ m, s: memberState(m.id, checkpoints, checkins, now, GRACE_MS) })).filter((x) => x.s.kind === "overdue" || x.s.kind === "help");
+  const rings = danger.map((d) => ringFor(d.m, checkins, pings, now)).filter((r): r is MapRing => !!r);
+  const lateAt = danger.flatMap((d) => (d.s.kind === "overdue" ? [d.s.next.id] : []));
+
+  /* the alarm's "Show search ring" lands here: /map/ring/<member> */
+  const ringId = route.segments[1] === "ring" ? (route.segments[2] ?? null) : null;
+  const target = rings.find((r) => r.id === ringId);
+  useEffect(() => {
+    if (!ringId || !target) return;
+    setFocus(ringId);
+    setFitTo({ points: circle(target.center, target.km, 24), key: Date.now() });
+    // only when we arrive from the alarm, not on every tick of the growing ring
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ringId, !!target]);
 
   return (
     <div className="map-layout">
@@ -661,7 +746,44 @@ function MapScreen({ me }: { me: Identity }) {
           <WeatherPanel fc={fc} now={tick} />
         </div>
         <div className="map-card">
-          <MapView dark={theme === "dark"} area={area} cropToArea checkpoints={cps} people={people} focus={focus} flyTo={fly} height="min(64vh, 560px)" />
+          <MapView dark={theme === "dark"} area={area} cropToArea checkpoints={cps} people={people} focus={focus} flyTo={fly} fitTo={fitTo} rings={rings} height="min(64vh, 560px)" />
+          {rings.length > 0 && (
+            <div className="ring-chips" role="status">
+              {rings.map((r) => (
+                <motion.button
+                  key={r.id}
+                  className="ring-chip"
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  onClick={() => {
+                    play("whoosh");
+                    setFocus(r.id);
+                    setFitTo({ points: circle(r.center, r.km, 24), key: Date.now() });
+                  }}
+                >
+                  <b>
+                    👻 {r.name}&apos;s search ring · {kmText(r.km)}
+                  </b>
+                  <small>growing {Math.round(r.perMin)} m a minute from the last signed position</small>
+                </motion.button>
+              ))}
+            </div>
+          )}
+          {area && checkpoints.length === 0 && (
+            <motion.button
+              className="al-btn al-btn--primary map-cta"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.8 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => {
+                play("whoosh");
+                navigate("/plan/cp");
+              }}
+            >
+              🔥 Place campfires
+            </motion.button>
+          )}
         </div>
         <div className="legend" role="group" aria-label="Highlight a person">
           {people.map((p) => (
@@ -681,6 +803,7 @@ function MapScreen({ me }: { me: Identity }) {
             </button>
           ))}
         </div>
+        <TrailProfile checkpoints={checkpoints} alarmAt={lateAt} />
       </div>
       <MapSideDecor side="right">
         <WeatherPanel fc={fc} now={tick} />
@@ -710,19 +833,54 @@ function PlanScreen({ me }: { me: Identity }) {
   const [sharing, setSharing] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [pickOpen, setPickOpen] = useState(false);
+  const [glow, setGlow] = useState(0);
+  const [terrain, setTerrain] = useState<{ state: "reading" | "done" | "failed"; data?: Terrain; from?: Checkpoint } | null>(null);
+  const [etaAuto, setEtaAuto] = useState(false);
   const { space } = useAfterlife();
+  const route = useRoute();
   const offKey = `trail:offline:${space}`;
   const [offline, setOffline] = useState(() => localStorage.getItem(offKey) === "1");
   const saveOffline = async (poly: LngLat[]) => {
     setDl({ done: 0, total: 1 });
-    const total = await downloadArea(poly, (done, t) => setDl({ done, total: t }));
-    setDl(null);
-    localStorage.setItem(offKey, "1");
-    setOffline(true);
-    toast(`${total} map tiles saved. This map now works with no signal.`, "happy");
+    try {
+      const total = await downloadArea(poly, (done, t) => setDl({ done, total: t }));
+      localStorage.setItem(offKey, "1");
+      setOffline(true);
+      toast(`${total} map tiles saved. This map now works with no signal.`, "happy");
+    } catch {
+      toast("Couldn't save the map for offline. Try again with a signal.", "error");
+    } finally {
+      setDl(null);
+    }
   };
+  /* the Map tab's "Place campfires" lands here: /plan/cp */
+  useEffect(() => {
+    if (route.segments[1] === "cp") setMode("cp");
+  }, [route.segments[1]]);
   const memberIds = new Set(members.map((m) => m.id));
-  const cps = checkpoints.filter((c) => typeof c.lat === "number").map((c) => ({ id: c.id, name: c.name, at: [c.lng!, c.lat!] as LngLat, label: `ETA ${clock(c.eta)}` }));
+  const cps = checkpoints
+    .filter((c) => typeof c.lat === "number")
+    .map((c) => ({ id: c.id, name: c.name, at: [c.lng!, c.lat!] as LngLat, label: `${typeof c.ele === "number" ? `⛰ ${metres(c.ele)} · ` : ""}ETA ${clock(c.eta)}` }));
+
+  /* Requirement 7.1–7.4: read the mountain where the campfire goes */
+  const openCampfire = (p: LngLat) => {
+    const prev = [...checkpoints].reverse().find((c) => typeof c.lat === "number") ?? null;
+    setCpAt(p);
+    setCpName("");
+    setEtaAuto(false);
+    setTerrain({ state: "reading", from: prev ?? undefined });
+    play("pop");
+    readTerrain(p, prev ? { id: prev.id, at: [prev.lng!, prev.lat!] } : null)
+      .then((data) => {
+        setTerrain({ state: "done", data, from: prev ?? undefined });
+        if (data.leg && prev) {
+          setCpEta(toLocalInput(prev.eta + data.leg.mins * 60_000));
+          setEtaAuto(true);
+        }
+        play("chime");
+      })
+      .catch(() => setTerrain({ state: "failed", from: prev ?? undefined }));
+  };
 
   const addMember = async (p: PublicProfile) => {
     await put("members", p.id, { name: p.name, color: p.color, publicKey: p.publicKey as unknown as Json });
@@ -787,6 +945,13 @@ function PlanScreen({ me }: { me: Identity }) {
                       setDraft([]);
                       play("organ");
                       await saveOffline(poly);
+                      // the locked area glows, then the haunted map opens on it
+                      setGlow(Date.now());
+                      play("chime");
+                      setTimeout(() => {
+                        toast("Area locked. Opening your map…", "happy");
+                        navigate("/map");
+                      }, 1700);
                     }}
                   >
                     Close &amp; lock
@@ -803,15 +968,14 @@ function PlanScreen({ me }: { me: Identity }) {
           checkpoints={cps}
           people={[]}
           flyTo={fly}
+          glow={glow}
           height="min(52vh, 440px)"
           onClick={(p) => {
             if (mode === "draw") {
               setDraft((d) => [...d, p]);
               play("tick");
             } else if (mode === "cp") {
-              setCpAt(p);
-              setCpName("");
-              play("pop");
+              openCampfire(p);
             }
           }}
         />
@@ -884,11 +1048,19 @@ function PlanScreen({ me }: { me: Identity }) {
                 <div key={c.id} className="cp-row">
                   <span className="cp-num">{i + 1}</span>
                   <span className="al-grow">
-                    <span className="al-title">{c.name}</span>
+                    <span className="al-title">
+                      {c.name}
+                      {typeof c.ele === "number" && <span className="ele-badge">⛰ {metres(c.ele)}</span>}
+                    </span>
                     <span className="al-sub">
                       ETA {new Date(c.eta).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}
                       {c.eta < now ? " · passed" : ""}
                     </span>
+                    {c.leg && (
+                      <span className="al-sub leg-line">
+                        {kmText(c.leg.km)} · ↑ {metres(c.leg.up)} ↓ {metres(c.leg.down)} · {minsText(c.leg.mins)} walk · grace {mins(graceFor(c.leg))}
+                      </span>
+                    )}
                   </span>
                   <button className="al-iconbtn" aria-label={`Remove ${c.name}`} onClick={() => remove("checkpoints", c.id)}>
                     ×
@@ -897,26 +1069,51 @@ function PlanScreen({ me }: { me: Identity }) {
               ))}
             </StaggerList>
           )}
+          {checkpoints.length > 0 && (
+            <div style={{ marginTop: 14 }}>
+              <TrailProfile checkpoints={checkpoints} compact />
+            </div>
+          )}
         </section>
       </div>
 
-      <Sheet open={!!cpAt} onClose={() => setCpAt(null)} title="New checkpoint">
+      <Sheet open={!!cpAt} onClose={() => setCpAt(null)} title="New campfire">
         <form
           onSubmit={async (e) => {
             e.preventDefault();
             if (!cpAt || !cpName.trim()) return;
-            await put("checkpoints", newId(), { name: cpName.trim(), eta: new Date(cpEta).getTime(), lng: cpAt[0], lat: cpAt[1] });
+            const t = terrain?.state === "done" ? terrain.data : undefined;
+            await put("checkpoints", newId(), {
+              name: cpName.trim(),
+              eta: new Date(cpEta).getTime(),
+              lng: cpAt[0],
+              lat: cpAt[1],
+              ...(t ? { ele: t.ele } : {}),
+              ...(t?.leg ? { leg: t.leg as unknown as Json } : {}),
+            });
             play("chime");
             setCpAt(null);
           }}
         >
+          <TerrainCard terrain={terrain} />
           <label className="al-field">
             <span>Name</span>
             <input className="al-input" value={cpName} onChange={(e) => setCpName(e.target.value)} placeholder="Ridge Hut" autoFocus required />
           </label>
           <label className="al-field">
-            <span>Expected arrival</span>
-            <input className="al-input" type="datetime-local" value={cpEta} onChange={(e) => setCpEta(e.target.value)} />
+            <span>
+              Expected arrival{" "}
+              {terrain?.state === "done" && terrain.data?.leg && <span className={`eta-badge ${etaAuto ? "" : "manual"}`}>{etaAuto ? "terrain-aware" : "set by you"}</span>}
+            </span>
+            <input
+              className="al-input"
+              type="datetime-local"
+              value={cpEta}
+              onChange={(e) => {
+                setCpEta(e.target.value);
+                setEtaAuto(false);
+              }}
+            />
           </label>
           <button className="al-btn al-btn--primary al-btn--block">Light this campfire</button>
         </form>
@@ -953,5 +1150,64 @@ function PlanScreen({ me }: { me: Identity }) {
       <ShareSpace open={sharing} onClose={() => setSharing(false)} />
       <Brewing open={!!dl} label={dl ? `Saving the map for offline… ${dl.done}/${dl.total} tiles` : ""} />
     </div>
+  );
+}
+
+/* ---------------- terrain card (Requirement 7.1–7.4) ---------------- */
+function TerrainCard({ terrain }: { terrain: { state: "reading" | "done" | "failed"; data?: Terrain; from?: Checkpoint } | null }) {
+  if (!terrain) return null;
+  if (terrain.state === "reading")
+    return (
+      <div className="terrain-card reading" role="status">
+        <Cauldron size={64} />
+        <span>
+          <b>Nyx is reading the mountain…</b>
+          <span className="al-sub" style={{ display: "block" }}>
+            Elevation along the way, from satellite terrain data
+          </span>
+        </span>
+      </div>
+    );
+  if (terrain.state === "failed" || !terrain.data)
+    return (
+      <div className="terrain-card failed" role="status">
+        No signal to read the mountain. Set the arrival time yourself; this campfire keeps the 15-minute grace.
+      </div>
+    );
+  const { ele, leg } = terrain.data;
+  const flat = leg ? (leg.km / FLAT_KMH) * 60 : 0;
+  return (
+    <motion.div className="terrain-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+      <div className="terrain-ele">
+        <span aria-hidden>⛰</span>
+        <b>{metres(ele)}</b>
+        <span>above sea level</span>
+      </div>
+      {leg && terrain.from ? (
+        <>
+          <LegSparkline profile={leg.profile} />
+          <div className="terrain-stats">
+            <span>
+              {kmText(leg.km)} from {terrain.from.name}
+            </span>
+            <span>↑ {metres(leg.up)}</span>
+            <span>↓ {metres(leg.down)}</span>
+          </div>
+          <div className="terrain-nyx">
+            <Bat size={30} />
+            <span>
+              Nyx reads the terrain: about <b>{minsText(leg.mins)}</b> at a hiker&apos;s pace
+              {flat > 0 && Math.round(leg.mins) > Math.round(flat) + 1 ? ` (${minsText(flat)} on flat ground)` : ""}. Grace window{" "}
+              <b>{mins(graceFor(leg))}</b>.
+            </span>
+          </div>
+          <div className="terrain-cite">Hiking-speed model: Wood et al., PLOS ONE 2023 · terrain: Copernicus DEM</div>
+        </>
+      ) : (
+        <div className="al-sub" style={{ whiteSpace: "normal" }}>
+          Your first campfire is where the walk starts. Every campfire after it gets an arrival time that knows the climb.
+        </div>
+      )}
+    </motion.div>
   );
 }
