@@ -115,6 +115,8 @@ export function MapView({
       setNoGl(true);
       return;
     }
+    // End-to-end tests and the demo recorder find real places on the map through this.
+    (box.current as HTMLDivElement & { __map?: MLMap }).__map = m;
     m.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), "top-right");
     m.on("load", () => {
       m.addSource("area", { type: "geojson", data: empty });
