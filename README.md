@@ -56,11 +56,23 @@ Safety check-ins for groups in places with no signal: hikers, field teams, searc
 - **Friends, not impersonation.** Each phone forges its own ECDSA P-256 key. Your id *is* `SHA-256(public key)`, so
   nobody can check in as you: every check-in and live-location ping is signed, and forged ones are rejected on every
   phone. Add friends by QR or link and pull them into a trip.
-- **Check in offline** with GPS and a photo ("OK", "need help", "turned back"). Miss the next checkpoint's ETA by 15
-  minutes and you turn **overdue**: a bat swarm and a red alarm on every phone that has synced, including the
-  emergency contact's at home. Every check-in spreads whenever *any* phone in the party catches a signal.
+- **Arrival times that know the terrain.** Drop a campfire and Ghost Trail reads the ground: its elevation, and the
+  elevation every ~100 m along the way from the last campfire (Copernicus DEM via Open-Meteo, saved with the trip so
+  it works offline). A published hiking-speed model (Wood et al., PLOS ONE 2023) turns that profile into a walking
+  time and pre-fills the arrival. On the sample trip, 0.7 km up to Ridge Hut climbs 249 m: about 56 minutes, not 9.
+  The Map tab draws the whole route's elevation as a trail profile.
+- **A grace window that fits the leg.** Instead of a flat 15 minutes, each leg gets the larger of 10 minutes and the
+  model's published average error (23.68%) of its walking time: patient on a long climb, quick on a short flat
+  stretch. Arrive late at one campfire and the next deadline moves with you.
+- **Check in offline** with GPS and a photo ("OK", "need help", "turned back"). Miss your grace window and you turn
+  **overdue**: a bat swarm and a red alarm on every phone that has synced, including the emergency contact's at
+  home. Every check-in spreads whenever *any* phone in the party catches a signal.
+- **The search ring.** When someone is overdue, every phone draws how far they could have walked since their last
+  *signed* position (what search-and-rescue planners call the theoretical search area), growing about 77 m a minute.
+  Because positions are signed, nobody can fake where the ring starts.
 
-The overdue and identity rules are pure modules with 16 fast-check properties (`apps/trail/test`).
+The safety rules are pure modules with 36 fast-check and unit tests (`apps/trail/test`), including a suite written
+only from the requirements' wording ([why](KIRO.md#the-spec-skeptic)).
 
 ### Shared Halloween layer
 Interactive decor (spiders you can pull, candles you blow out, ghosts, lanterns, graves, eyes in the dark), jump-scare
@@ -76,7 +88,7 @@ a desktop layout, and multiple spaces (shops / trips) per device.
 
 ```bash
 npm install
-npm test               # 40 unit + fast-check property tests (kit + Ghost Trail)
+npm test               # 58 unit + fast-check property tests (22 kit + 36 Ghost Trail)
 npm run dev:ledger     # http://localhost:5173
 npm run dev:trail      # http://localhost:5174
 ```
@@ -87,12 +99,29 @@ Deploy each app to Vercel with its root directory set to `apps/<name>` and a Ver
 ## How Kiro built this
 
 See [`.kiro/`](.kiro): steering docs, two specs (`sync-core` and `ghost-trail`: requirements in EARS, designs with
-correctness properties, tasks), and hooks that run the property tests on save, typecheck before the agent stops, block
-secrets, and guard the skeleton/app boundary. The full write-up is in [KIRO.md](KIRO.md).
+correctness properties, tasks), custom agents (`spec-implementer` for least-privilege headless runs, `spec-skeptic` for
+properties written from requirements with no access to the code), and hooks that run the property tests on save,
+typecheck before the agent stops, block secrets, guard the skeleton/app boundary and call the skeptic when
+requirements change. The full write-up is in [KIRO.md](KIRO.md).
+
+## Related work, and what is new here
+
+| Area | Builds on | What Afterlife Kit adds |
+| --- | --- | --- |
+| Local-first software | Kleppmann, Wiggins, van Hardenberg & McGranaghan, *Local-first software*, Onward! 2019 | A small kit that ships offline-first, multi-device and longevity as defaults, proven by two unrelated apps that reuse it unchanged |
+| Ordering events | Kulkarni et al., *Logical Physical Clocks* (hybrid logical clocks), OPODIS 2014 | The receive rule pinned down by a property test (bug 1 in KIRO.md) |
+| Sync with untrusted peers | Kleppmann, *Making CRDTs Byzantine Fault Tolerant*, PaPoC 2022 | Its identity half on a phone browser: ids are hashes of public keys, and every check-in and ping is signed and checked on every phone |
+| Self-certifying names | Mazières et al., *Separating key management from file system security* (SFS), SOSP 1999 | Member id = SHA-256(public key), checked before every signature |
+| Local-first access control | Ink & Switch, *Keyhive* (capabilities and end-to-end encryption for local-first data) | A minimal, shippable version for one trip: membership by signed key, no server to trust |
+| Hiking speed | Tobler 1993; Wood, Mackaness, Simpson & Armstrong, PLOS ONE 18(12) e0295848, 2023 | The model runs on the phone over a real elevation profile, and its published error becomes the grace window |
+| Search and rescue | Adams et al., *Search is a time-critical event*, Wilderness & Environmental Medicine 2007 (99% of people found alive were found within 51 hours) | An alarm minutes after a missed window, and a search ring from the last signed position |
+| Testing AI-written code | He et al., arXiv 2506.18315, 2025 (tests by the same model share its blind spots); Bose, FSE Companion 2025; X-PBT, ICML 2026 | The `spec-skeptic` agent: properties from the requirement text, no read access to the code. It caught a metres-vs-kilometres bug the implementation's own tests could not see |
+| Who it is for | ITU, *Facts and Figures 2025*: 2.2 billion people offline, 96% of them in low- and middle-income countries | Apps that treat the network as optional |
 
 ## Credits
 
 Map data © OpenStreetMap contributors, SRTM; map style © OpenTopoMap (CC-BY-SA). Weather by Open-Meteo.
+Elevation: Copernicus DEM GLO-90 via the Open-Meteo Elevation API. Hiking-speed model: Wood et al. (2023), PLOS ONE.
 Demo video voices: ElevenLabs. Music and sound effects: original.
 
 ## License

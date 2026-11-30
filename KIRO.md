@@ -10,6 +10,20 @@ This project was built spec-first with Kiro. Everything referenced here is in [`
 - **Kiro IDE.** Used to review the spec documents, step through `tasks.md`, and inspect the hooks.
 - **Models.** Cheap, fast models handled implementation (Qwen3 Coder Next at 0.05× credits, MiniMax M2.5 at 0.25×).
   Requirements and design were written first, so the cheap models never had to make architectural decisions.
+- **Custom agents.** Two live in [`.kiro/agents/`](.kiro/agents): `spec-implementer`, which runs one spec phase with
+  least-privilege permissions, and `spec-skeptic`, which writes properties from the requirements without being able
+  to read the code. Both are described [below](#custom-agents-least-privilege-and-a-skeptic).
+
+## The bugs, in one table
+Every bug below passed the tests written alongside the code. Each failed a property written from the spec.
+
+| # | Where | The property that caught it | Counterexample | Fix |
+| --- | --- | --- | --- | --- |
+| 1 | Hybrid logical clock | 1b: after receiving a remote clock, the local clock is strictly greater (Req 1.2) | local `{0,0}`, remote `{1,0}`, now `0` → returned the remote clock unchanged | the standard HLC receive rule |
+| 2 | Sync relay | 9 (strong): three replicas with skewed clocks converge | a replica 3 ms behind pushes after another replica's pull: its edit is skipped forever | page batches by server arrival time |
+| 3 | Ghost Trail overdue | 8–10, written from requirement 4's sentence | on time at 11:00, next checkpoint 12:00, `now` 11:12 → "overdue" | measure from the next checkpoint's ETA |
+| 4 | Ghost Trail identity | 16: a check-in is valid only if the key belongs to the id (Req 5) | swap your public key under a friend's id → sign "I'm OK" as them | ids are `SHA-256(public key)` |
+| 5 | Ghost Trail terrain model | 7.3 oracle: minutes equal the published model summed over segments | a 50 m segment rising 1 m → **4,152,835 minutes** (about 7.9 years) instead of 0.6 | slope in metres over metres, not metres over kilometres |
 
 ## Steering: three documents that set the rules
 | File | What it fixed |
@@ -94,6 +108,46 @@ It failed immediately. Member ids were random, so anyone who could edit the shar
 public key under a friend's id and sign check-ins as them. The fix (task 6.1) makes the id self-certifying:
 `id = base64url(SHA-256(crv:x:y))[0..22]`, checked before every signature verification.
 
+### …and a fifth, in the terrain model
+Requirements 7–9 (arrival times that know the terrain, grace windows that fit the leg, and the search ring) went to
+Kiro as one headless phase with the `spec-implementer` agent. Kiro wrote the terrain model, the due-time logic and a
+first draft of properties 17–24. Its properties all compared legs with each other ("a steeper leg is slower", "a
+longer leg is slower"), and a unit mistake passes every comparison like that, because every leg is wrong in the same
+direction.
+
+The requirement-derived suite (`skeptic.property.test.ts`) checks the model against an oracle written from the
+requirement's sentence, and it failed on its first case:
+
+```
+legFrom(km = 0.05, profile = [0, 1])   // 50 m, rising 1 m
+→ 4,152,835 minutes (about 7.9 years). Expected: 0.6
+```
+
+`legFrom` took the slope as `atan(Δh in metres / segment in km)`, so a 2% grade read as an 87° wall. One line fixed it
+(task 7.4). The same review caught a spec mistake of ours: property 18 claimed a longer leg with the same climb is never
+faster. Above the model's critical gradient (about 14°; Wood et al. report 14–16°) it is faster, because a gentler line
+beats a steep one. That is why trails switchback. Property 18 now carries that limit, and a test pins the switchback
+case.
+
+## Custom agents: least privilege and a skeptic
+
+### `spec-implementer`
+Earlier headless runs trusted every tool. This agent replaces that with capability rules: it may write only to app and
+kit sources and tests and to a spec's `tasks.md`, may never write `.env` files, hooks, agents or steering, and its
+shell is limited to the test and typecheck commands. The run that built requirements 7–9 used it.
+
+### The spec skeptic
+Code an AI writes tends to pass the tests the same AI writes, because both come from the same reading of the problem.
+He et al. (2025, arXiv 2506.18315) call this a "cycle of self-deception"; Bose (FSE Companion 2025) found unit-test
+evaluations overstate how correct generated code is; and X-PBT (ICML 2026) found that 2.8–15.3% of programs that pass
+their unit tests still fail a property test. All five bugs above are cases of it.
+
+`spec-skeptic` packages the fix as a Kiro custom agent. Its permissions deny reading `apps/*/src/**` and
+`packages/*/src/**`, so it cannot learn the implementation's mistakes. It reads the requirements and the design's API
+contract, writes properties that check each acceptance criterion against an oracle built from the sentence, and is told
+never to weaken a failing property. The `spec-skeptic-on-requirements` hook calls it whenever a `requirements.md`
+changes.
+
 ## Credits: spending a small budget well
 The whole build ran on Kiro's free tier. Every headless run got one spec phase, the cheapest capable model, and a
 prompt that named exact files and told the agent not to read anything else. The specs and steering did the thinking,
@@ -103,7 +157,8 @@ so the cheap models only had to type.
 Kiro generated the task plan and the first implementation of every sync-core module. Review against the spec, driven
 by the property tests above, then rewrote the relay, sync engine and parts of the store (tasks 10.1–10.4 in
 `tasks.md`). The UI kit and both apps were built against the design's API contract in parallel. Ghost Trail's
-logic (task 1 of its spec) was written by Kiro; the property-test review fixed it (task 4).
+logic (task 1 of its spec) was written by Kiro; the property-test review fixed it (task 4). Its terrain model and
+due-time logic (task 7) were written by Kiro; the requirement-derived properties fixed them (task 7.4).
 
 ## Hooks: automation that guarded the agent
 | Hook | Trigger | What it does |
@@ -112,6 +167,7 @@ logic (task 1 of its spec) was written by Kiro; the property-test review fixed i
 | `typecheck-on-stop.json` | `Stop` | Typechecks every workspace before the agent may finish. A failure starts another turn |
 | `guard-secrets.json` | `PreToolUse` on writes | Blocks writing `.env` files or a Vercel Blob token into source (exit 2) |
 | `keep-app-boundary.json` | `PostFileSave` on app sources | An agent review that the app only imports `@afterlife/kit` and does not copy kit logic, which keeps the skeleton honest |
+| `spec-skeptic-on-requirements.json` | `PostFileSave` on `.kiro/specs/*/requirements.md` | Calls the `spec-skeptic` agent to write properties for the changed acceptance criteria, without reading the code |
 
 The Stop typecheck hook mattered most in headless mode. The agent could not declare a task done while the types
 were broken.
