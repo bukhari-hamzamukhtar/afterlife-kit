@@ -851,6 +851,12 @@
   font: 600 10.5px var(--font-body);
   fill: var(--muted);
 }
+.pf-name.below, .pf-ele.below {
+  paint-order: stroke;
+  stroke: #070b10;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
 .pf-leg {
   font: 600 10.5px var(--font-body);
   fill: var(--muted);

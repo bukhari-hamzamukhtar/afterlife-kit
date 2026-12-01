@@ -71,6 +71,8 @@ const readMode = (): "2d" | "3d" => {
   }
 };
 
+const busy = (i: number, crowd: Crowd) => crowd.some((c) => Math.abs(c.hit.i - i) <= 2);
+
 /**
  * The whole route's elevation with every campfire and every hiker on it, built from the legs stored with the
  * checkpoints (7.1–7.5). Flat chart in 2D; in 3D the real route stands up as a ridge you can drag to turn.
@@ -208,12 +210,25 @@ function Flat({ points, marks, late, crowd, compact }: { points: RoutePoint[]; m
               <ellipse cx={0} cy={-6} rx={5} ry={8} className="f1" />
               <ellipse cx={0} cy={-4} rx={2.6} ry={4.6} className="f2" />
             </g>
-            <text x={Math.min(W - 40, Math.max(40, x))} y={y - 31} textAnchor="middle" className="pf-name">
-              {m.cp.name}
-            </text>
-            <text x={Math.min(W - 40, Math.max(40, x))} y={y - 19} textAnchor="middle" className="pf-ele">
-              {metres(points[m.i]!.ele)}
-            </text>
+            {busy(m.i, crowd) ? (
+              <>
+                <text x={Math.min(W - 40, Math.max(40, x))} y={y + 22} textAnchor="middle" className="pf-name below">
+                  {m.cp.name}
+                </text>
+                <text x={Math.min(W - 40, Math.max(40, x))} y={y + 34} textAnchor="middle" className="pf-ele below">
+                  {metres(points[m.i]!.ele)}
+                </text>
+              </>
+            ) : (
+              <>
+                <text x={Math.min(W - 40, Math.max(40, x))} y={y - 31} textAnchor="middle" className="pf-name">
+                  {m.cp.name}
+                </text>
+                <text x={Math.min(W - 40, Math.max(40, x))} y={y - 19} textAnchor="middle" className="pf-ele">
+                  {metres(points[m.i]!.ele)}
+                </text>
+              </>
+            )}
           </g>
         );
       })}
@@ -369,12 +384,25 @@ function Ridge({ points, marks, late, crowd, compact }: { points: RoutePoint[]; 
             </g>
             {!compact && (
               <>
-                <text x={t.X} y={t.Y - 30} textAnchor="middle" className="pf-name">
-                  {m.cp.name}
-                </text>
-                <text x={t.X} y={t.Y - 18} textAnchor="middle" className="pf-ele">
-                  {metres(points[m.i]!.ele)}
-                </text>
+                {busy(m.i, crowd) ? (
+                  <>
+                    <text x={t.X} y={t.Y + 22} textAnchor="middle" className="pf-name below">
+                      {m.cp.name}
+                    </text>
+                    <text x={t.X} y={t.Y + 34} textAnchor="middle" className="pf-ele below">
+                      {metres(points[m.i]!.ele)}
+                    </text>
+                  </>
+                ) : (
+                  <>
+                    <text x={t.X} y={t.Y - 30} textAnchor="middle" className="pf-name">
+                      {m.cp.name}
+                    </text>
+                    <text x={t.X} y={t.Y - 18} textAnchor="middle" className="pf-ele">
+                      {metres(points[m.i]!.ele)}
+                    </text>
+                  </>
+                )}
               </>
             )}
           </g>
