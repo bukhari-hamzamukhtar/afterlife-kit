@@ -9,7 +9,9 @@
 Write on the device first. Keep working through dead networks and blackouts.
 Sync safely when a signal returns, on any number of phones, in any order.
 
-[Ledger After Dark](https://afterlife-ledger.vercel.app) · [Ghost Trail](https://afterlife-trail.vercel.app) · Built with [Kiro](https://kiro.dev) for Kiroween 2026 (Skeleton Crew)
+**[▶ Watch the demo (2:59)](https://youtu.be/F-FMYoNCjO4)** · [Ghost Trail](https://afterlife-trail.vercel.app) · [Ledger After Dark](https://afterlife-ledger.vercel.app) · Built with [Kiro](https://kiro.dev) for Kiroween 2026 (Skeleton Crew)
+
+<a href="https://youtu.be/F-FMYoNCjO4"><img src="docs/demo.jpg" width="860" alt="From the demo: Maya is 40 minutes past due, and Mom's phone at home draws her search ring from her last signed check-in" /></a>
 
 </div>
 
@@ -62,6 +64,9 @@ Safety check-ins for groups in places with no signal: hikers, field teams, searc
   time and pre-fills the arrival. On the sample trip, 0.7 km up to Ridge Hut climbs 249 m: about 56 minutes, not 9.
   The Map tab draws the whole route's elevation as a trail profile: flat in 2D, or as a 3D ridge you can drag to turn,
   with every hiker standing on it as a stickman in their colour where they were last seen.
+
+  <img src="docs/trail-profile.jpg" width="620" alt="The sample trip's trail profile in 2D and as a 3D ridge, with the party as stickmen where they were last seen" />
+
 - **A grace window that fits the leg.** Instead of a flat 15 minutes, each leg gets the larger of 10 minutes and the
   model's published average error (23.68%) of its walking time: patient on a long climb, quick on a short flat
   stretch. Arrive late at one campfire and the next deadline moves with you.

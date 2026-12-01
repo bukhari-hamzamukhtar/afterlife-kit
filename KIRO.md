@@ -149,7 +149,7 @@ never to weaken a failing property. The `spec-skeptic-on-requirements` hook call
 changes.
 
 ## Credits: spending a small budget well
-The whole build ran on Kiro's free tier. Every headless run got one spec phase, the cheapest capable model, and a
+Kiro's free tier is a small budget, so every headless run got one spec phase, the cheapest capable model, and a
 prompt that named exact files and told the agent not to read anything else. The specs and steering did the thinking,
 so the cheap models only had to type.
 
@@ -159,6 +159,9 @@ by the property tests above, then rewrote the relay, sync engine and parts of th
 `tasks.md`). The UI kit and both apps were built against the design's API contract in parallel. Ghost Trail's
 logic (task 1 of its spec) was written by Kiro; the property-test review fixed it (task 4). Its terrain model and
 due-time logic (task 7) were written by Kiro; the requirement-derived properties fixed them (task 7.4).
+The last pass went through the same `spec-implementer` agent. It fixed two weak properties in the logic suite
+(property 2 took the "latest" check-in in array order rather than by time, and property 6 never reached its
+assertion) and a label collision in the trail profile. Review caught one wrong index in its patch.
 
 ## Hooks: automation that guarded the agent
 | Hook | Trigger | What it does |
