@@ -803,7 +803,7 @@ function MapScreen({ me }: { me: Identity }) {
             </button>
           ))}
         </div>
-        <TrailProfile checkpoints={checkpoints} alarmAt={lateAt} />
+        <TrailProfile checkpoints={checkpoints} alarmAt={lateAt} people={people} />
       </div>
       <MapSideDecor side="right">
         <WeatherPanel fc={fc} now={tick} />

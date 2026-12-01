@@ -60,7 +60,8 @@ Safety check-ins for groups in places with no signal: hikers, field teams, searc
   elevation every ~100 m along the way from the last campfire (Copernicus DEM via Open-Meteo, saved with the trip so
   it works offline). A published hiking-speed model (Wood et al., PLOS ONE 2023) turns that profile into a walking
   time and pre-fills the arrival. On the sample trip, 0.7 km up to Ridge Hut climbs 249 m: about 56 minutes, not 9.
-  The Map tab draws the whole route's elevation as a trail profile.
+  The Map tab draws the whole route's elevation as a trail profile: flat in 2D, or as a 3D ridge you can drag to turn,
+  with every hiker standing on it as a stickman in their colour where they were last seen.
 - **A grace window that fits the leg.** Instead of a flat 15 minutes, each leg gets the larger of 10 minutes and the
   model's published average error (23.68%) of its walking time: patient on a long climb, quick on a short flat
   stretch. Arrive late at one campfire and the next deadline moves with you.
@@ -71,7 +72,7 @@ Safety check-ins for groups in places with no signal: hikers, field teams, searc
   *signed* position (what search-and-rescue planners call the theoretical search area), growing about 77 m a minute.
   Because positions are signed, nobody can fake where the ring starts.
 
-The safety rules are pure modules with 36 fast-check and unit tests (`apps/trail/test`), including a suite written
+The safety rules are pure modules with 39 fast-check and unit tests (`apps/trail/test`), including a suite written
 only from the requirements' wording ([why](KIRO.md#the-spec-skeptic)).
 
 ### Shared Halloween layer
@@ -88,7 +89,7 @@ a desktop layout, and multiple spaces (shops / trips) per device.
 
 ```bash
 npm install
-npm test               # 58 unit + fast-check property tests (22 kit + 36 Ghost Trail)
+npm test               # 61 unit + fast-check property tests (22 kit + 39 Ghost Trail)
 npm run dev:ledger     # http://localhost:5173
 npm run dev:trail      # http://localhost:5174
 ```
