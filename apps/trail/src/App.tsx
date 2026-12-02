@@ -27,6 +27,9 @@ import {
   TabBar,
   ThemeToggle,
   Tombstone,
+  Tour,
+  type TourStep,
+  usePractice,
   navigate,
   newId,
   play,
@@ -181,6 +184,62 @@ function getPosition(): Promise<{ lat: number; lng: number } | null> {
 }
 
 /* ---------------- icons ---------------- */
+
+/* ---------------- guided tour (practice-tour spec, requirement 4) ---------------- */
+const TRAIL_TOUR: TourStep[] = [
+  {
+    id: "s1",
+    title: "This is a practice trip",
+    body: "Real terrain on Mount Rainier, made-up hikers. Take the one-minute tour, or skip it and explore.",
+    before: () => navigate("/"),
+  },
+  {
+    id: "s2",
+    target: ".status-card",
+    title: "Maya missed her campfire",
+    body: "Each leg gets a grace window that fits its climb. Miss it, and every phone that has synced sounds the alarm, even the one at home.",
+  },
+  {
+    id: "s3",
+    target: ".map-card",
+    title: "Her search ring",
+    before: () => navigate("/map"),
+    body: "How far Maya could have walked since her last signed check-in. It grows about 77 m a minute.",
+  },
+  {
+    id: "s4",
+    target: ".maplibregl-ctrl-compass",
+    title: "Tilt the mountain",
+    body: "Drag the compass to tilt and turn the map.",
+  },
+  {
+    id: "s5",
+    target: ".pf-toggle",
+    title: "The trail profile",
+    body: "Flip it to 3D and drag it. Every hiker stands where they were last seen.",
+  },
+  {
+    id: "s6",
+    target: ".plan-map",
+    title: "Plan your own trip",
+    body: "Draw the area and lock it, so the map works offline. Then drop campfires: each one reads the real elevation and sets a fair arrival time.",
+    before: () => navigate("/plan"),
+  },
+  {
+    id: "s7",
+    target: ".al-fab",
+    title: "Check in, even with zero bars",
+    body: "Your phone signs every check-in with its own key, so nobody can fake yours. It syncs as soon as any phone finds a signal.",
+  },
+  {
+    id: "s8",
+    target: "[data-tour=spaces]",
+    title: "Your trips live here",
+    body: "Start a new trip, delete one, or import a fresh practice trip whenever you like.",
+    before: () => navigate("/"),
+  },
+];
+
 const I = {
   party: (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -260,9 +319,17 @@ export function App() {
 function Shell({ me }: { me: Identity }) {
   const route = useRoute();
   const tab = route.segments[0] === "map" ? "map" : route.segments[0] === "plan" ? "plan" : "party";
-  const { tripName, members } = useTrip();
+  const { tripName, members, checkpoints } = useTrip();
   const { current, spaces, rename } = useSpaces();
   const [checkingIn, setCheckingIn] = useState(false);
+  const [touring, setTouring] = useState(false);
+  const toast = useToast();
+  const practice = usePractice({
+    name: "Blackwood Ridge Loop",
+    hasData: members.length > 0 || checkpoints.length > 0,
+    load: (put) => loadSample(put, me),
+    onFresh: (how) => (how === "open" ? setTouring(true) : toast("A fresh practice trip is ready", "happy")),
+  });
   const isMember = members.some((m) => m.id === me.id);
   useLiveLocation(me, isMember);
 
@@ -277,8 +344,12 @@ function Shell({ me }: { me: Identity }) {
       <header className="al-topbar">
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 className="al-brand">Ghost Trail</h1>
-          <SpaceSwitcher noun="trip" label={tripName} />
+          <SpaceSwitcher noun="trip" label={tripName} badges={practice.badges} actions={[
+            { label: "Import practice trip", icon: "✨", onClick: practice.importPractice },
+            { label: "Take the tour", icon: "🦇", onClick: () => setTouring(true) },
+          ]} />
         </div>
+        <Brewing open={practice.loading} label="Summoning a practice party…" />
         <div className="al-topbar-actions">
           <span className="al-hide-mobile">
             <ThemeToggle />
@@ -289,10 +360,11 @@ function Shell({ me }: { me: Identity }) {
       </header>
       <GhostModeBanner />
       <ScareTransitions route={route} character={["bats", "lightning", "eyes", "fog", "spiders"]} />
-      <PageTransition route={route}>{tab === "map" ? <MapScreen me={me} /> : tab === "plan" ? <PlanScreen me={me} /> : <PartyScreen me={me} />}</PageTransition>
+      <PageTransition route={route}>{tab === "map" ? <MapScreen me={me} /> : tab === "plan" ? <PlanScreen me={me} /> : <PartyScreen me={me} onPractice={practice.importPractice} />}</PageTransition>
+      <Tour open={touring} steps={TRAIL_TOUR} onClose={() => { setTouring(false); navigate("/"); }} />
       {isMember && <Fab onClick={() => setCheckingIn(true)}>✓ Check in</Fab>}
       <CheckinSheet me={me} open={checkingIn} onClose={() => setCheckingIn(false)} />
-      <Alarms />
+      {!touring && <Alarms />}
       <TabBar
         active={tab}
         onSelect={(id) => navigate(id === "party" ? "/" : `/${id}`)}
@@ -362,7 +434,7 @@ function CheckinPhoto({ id }: { id: string }) {
   return p?.data ? <PhotoThumb src={p.data} size={42} /> : null;
 }
 
-function PartyScreen({ me }: { me: Identity }) {
+function PartyScreen({ me, onPractice }: { me: Identity; onPractice: () => void }) {
   const { members, checkpoints, checkins, rejected } = useTrip();
   const { space } = useAfterlife();
   const { put } = useMutate();
@@ -378,7 +450,7 @@ function PartyScreen({ me }: { me: Identity }) {
       <EmptyState title="No one on the trail yet">
         Plan the trip before you lose signal: draw the area, add checkpoints and friends in Plan.
         <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginTop: 14 }}>
-          <SampleButton me={me} />
+          <button className="al-btn al-btn--primary" onClick={onPractice}>Import practice trip</button>
           <button className="al-btn" onClick={() => navigate("/plan")}>
             Plan a trip
           </button>
@@ -486,31 +558,6 @@ function PartyScreen({ me }: { me: Identity }) {
           })}
       </StaggerList>
     </div>
-  );
-}
-
-function SampleButton({ me }: { me: Identity }) {
-  const { put } = useMutate();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  return (
-    <>
-      <button
-        className="al-btn al-btn--primary"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          const t0 = Date.now();
-          await loadSample(put, me);
-          await new Promise((r) => setTimeout(r, Math.max(0, 1800 - (Date.now() - t0))));
-          setBusy(false);
-          toast("A party has been summoned to the ridge", "happy");
-        }}
-      >
-        Try a sample trip
-      </button>
-      <Brewing open={busy} label="Summoning a party and signing their check-ins…" />
-    </>
   );
 }
 

@@ -80,7 +80,7 @@ export function LanguagePicker({ title = "Language" }: { title?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <motion.button className="al-iconbtn" aria-label={`${title}: ${LANGUAGES.find((l) => l.code === current)?.name}`} whileTap={{ scale: 0.88, rotate: 30 }} onClick={() => setOpen(true)}>
+      <motion.button className="al-iconbtn" data-tour="language" aria-label={`${title}: ${LANGUAGES.find((l) => l.code === current)?.name}`} whileTap={{ scale: 0.88, rotate: 30 }} onClick={() => setOpen(true)}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" />

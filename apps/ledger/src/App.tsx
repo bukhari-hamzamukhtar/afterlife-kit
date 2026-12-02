@@ -24,6 +24,7 @@ import {
   TabBar,
   ThemeToggle,
   Tombstone,
+  Tour,
   Wisp,
   match,
   navigate,
@@ -33,10 +34,12 @@ import {
   useDoc,
   useLang,
   useMutate,
+  usePractice,
   useRoute,
   useSpaces,
   useToast,
   type LangCode,
+  type TourStep,
 } from "@afterlife/kit";
 import { CHANNELS, POPULAR } from "./channels";
 import { loadSample } from "./sample";
@@ -133,13 +136,80 @@ export function App() {
     if (local && shop.name && local.name !== shop.name) rename(current, shop.name);
   }, [shop.name, current, spaces, rename]);
 
+  const customers = useCollection<Customer>("customers");
+  const toast = useToast();
+  const [touring, setTouring] = useState(false);
+  const practice = usePractice({
+    name: "Moonlight Corner Store",
+    hasData: customers.length > 0,
+    load: (put) => loadSample(put),
+    onFresh: (how) => (how === "open" ? setTouring(true) : toast(t("practiceReady"))),
+  });
+
+  const steps: TourStep[] = useMemo(
+    () => [
+      {
+        id: "l1",
+        title: t("tour1Title"),
+        body: t("tour1Body"),
+        before: () => navigate("/"),
+      },
+      {
+        id: "l2",
+        title: t("tour2Title"),
+        body: t("tour2Body"),
+        target: ".hero-total",
+      },
+      {
+        id: "l3",
+        title: t("tour3Title"),
+        body: t("tour3Body"),
+        target: ".search",
+      },
+      {
+        id: "l4",
+        title: t("tour4Title"),
+        body: t("tour4Body"),
+        target: ".al-fab",
+      },
+      {
+        id: "l5",
+        title: t("tour5Title"),
+        body: t("tour5Body"),
+        target: "[data-tour=language]",
+      },
+      {
+        id: "l6",
+        title: t("tour6Title"),
+        body: t("tour6Body"),
+        target: "[data-tour=spaces]",
+      },
+    ],
+    [t]
+  );
+
   return (
     <div className="al-shell">
       <DecorLayer preset="shop" />
+      <Brewing open={practice.loading} label={t("summoningShop")} />
+      <Tour
+        open={touring}
+        steps={steps}
+        labels={{
+          next: t("tourNext"),
+          back: t("tourBack"),
+          skip: t("tourSkip"),
+          done: t("tourDone"),
+        }}
+        onClose={() => {
+          setTouring(false);
+          navigate("/");
+        }}
+      />
       <header className="al-topbar">
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 className="al-brand">Ledger After Dark</h1>
-          <SpaceSwitcher noun="shop" label={shop.name} />
+          <SpaceSwitcher noun="shop" label={shop.name} badges={practice.badges} actions={[{ label: t("importPractice"), icon: "✨", onClick: practice.importPractice }, { label: t("takeTour"), icon: "👻", onClick: () => setTouring(true) }]} />
         </div>
         <div className="al-topbar-actions">
           <span className="al-hide-mobile">
@@ -162,7 +232,7 @@ export function App() {
         ) : tab === "crypt" ? (
           <CryptScreen />
         ) : (
-          <HomeScreen />
+          <HomeScreen onPractice={practice.importPractice} />
         )}
       </PageTransition>
       {!customerParams && (
@@ -181,7 +251,7 @@ export function App() {
 }
 
 /* ---------------- home ---------------- */
-function HomeScreen() {
+function HomeScreen({ onPractice }: { onPractice: () => void }) {
   const t = useT();
   const ago = useAgo();
   const customers = useCollection<Customer>("customers");
@@ -239,7 +309,15 @@ function HomeScreen() {
         {customers.length === 0 ? (
           <EmptyState title={t("emptyTitle")}>
             {t("emptyBody")}
-            <SampleButton />
+            <button
+              className="al-btn"
+              style={{ marginTop: 14 }}
+              onClick={() => {
+                onPractice();
+              }}
+            >
+              {t("importPractice")}
+            </button>
           </EmptyState>
         ) : list.length === 0 ? (
           <EmptyState title={t("noMatch")} mood="error">
@@ -279,33 +357,6 @@ function HomeScreen() {
       <Fab onClick={() => setAdding(true)}>{t("addCustomer")}</Fab>
       <AddCustomer open={adding} onClose={() => setAdding(false)} />
     </div>
-  );
-}
-
-function SampleButton() {
-  const t = useT();
-  const { put } = useMutate();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  return (
-    <>
-      <button
-        className="al-btn"
-        style={{ marginTop: 14 }}
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          const started = Date.now();
-          await loadSample(put);
-          await new Promise((r) => setTimeout(r, Math.max(0, 1600 - (Date.now() - started))));
-          setBusy(false);
-          toast(t("summoningShop").replace("…", ""));
-        }}
-      >
-        {t("trySample")}
-      </button>
-      <Brewing open={busy} label={t("summoningShop")} />
-    </>
   );
 }
 

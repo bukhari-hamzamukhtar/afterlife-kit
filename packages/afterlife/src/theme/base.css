@@ -861,3 +861,197 @@ body,
 [dir="rtl"] .al-iconbtn.flip svg {
   transform: scaleX(-1);
 }
+
+/* ---------- space button ---------- */
+.al-space {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.al-space-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.al-space-name:hover {
+  color: var(--ink);
+}
+.al-space-plus {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffd23f;
+  color: #1d1400;
+  font-weight: 800;
+  font-size: 16px;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex: none;
+  animation: al-plus-pulse 1.8s ease-out 3;
+  transition: transform 0.2s;
+}
+.al-space-plus:hover {
+  transform: scale(1.15);
+}
+.al-space-plus:focus-visible {
+  outline: 2px solid #ffd23f;
+  outline-offset: 2px;
+}
+@keyframes al-plus-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 210, 63, 0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 210, 63, 0); }
+}
+.al-space-actions {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.al-space-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-weight: 650;
+  cursor: pointer;
+}
+.al-space-action-icon {
+  font-size: 16px;
+}
+.al-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.al-confirm {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.al-btn--danger {
+  background: var(--danger);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* ---------- tour ---------- */
+.al-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+}
+.al-tour-shade {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 6, 12, 0.62);
+}
+.al-tour-hole {
+  position: fixed;
+  box-shadow: 0 0 0 9999px rgba(3, 6, 12, 0.62), 0 0 0 2px #ffd23f, 0 0 24px 4px rgba(255, 210, 63, 0.45);
+  border-radius: 14px;
+  pointer-events: none;
+  transition: top 0.2s, left 0.2s, width 0.2s, height 0.2s;
+}
+.al-tour-card {
+  position: fixed;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  transition: top 0.25s, left 0.25s;
+  width: min(340px, calc(100vw - 32px));
+  color: var(--ink);
+}
+.al-tour-card h3 {
+  margin: 2px 0 6px;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.al-tour-step {
+  color: #ffd23f;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+.al-tour-body {
+  color: var(--muted);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.al-tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.al-tour-skip {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.al-tour-skip:hover {
+  color: var(--ink);
+}
+.al-tour-dots {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  justify-content: center;
+}
+.al-tour-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background 0.2s;
+}
+.al-tour-dots i.on {
+  background: #ffd23f;
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .al-tour-shade,
+  .al-tour-hole,
+  .al-tour-card {
+    transition: none !important;
+  }
+  .al-space-plus {
+    animation: none;
+  }
+}

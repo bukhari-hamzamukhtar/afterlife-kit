@@ -14,7 +14,7 @@ import { createSyncEngine, type SyncEngine, type SyncStatus } from "../sync/engi
 import { httpRelay } from "../sync/relay";
 import { tabChannel } from "../sync/tabs";
 import { newId } from "../core/ids";
-import { listSpaces, resolveSpace, saveSpaces, setCurrentSpace, type SpaceEntry } from "../sync/space";
+import { listSpaces, resolveSpace, saveSpaces, setCurrentSpace, getCurrentSpace, removeSpaceEntry, type SpaceEntry } from "../sync/space";
 
 export interface SpacesApi {
   spaces: SpaceEntry[];
@@ -23,6 +23,8 @@ export interface SpacesApi {
   /** Creates a new, empty space and switches to it. */
   create(name: string): string;
   rename(id: string, name: string): void;
+  /** Removes a space and switches to another if necessary. */
+  remove(id: string): void;
 }
 
 interface AfterlifeValue {
@@ -69,8 +71,9 @@ export function AfterlifeProvider({
         setSpace(id);
       },
       create(name) {
+        const latest = listSpaces(app);
         const id = newId();
-        const next = [...spaces, { id, name: name.trim() || defaultSpaceName }];
+        const next = [...latest, { id, name: name.trim() || defaultSpaceName }];
         saveSpaces(app, next);
         setSpaces(next);
         setCurrentSpace(app, id);
@@ -79,9 +82,32 @@ export function AfterlifeProvider({
         return id;
       },
       rename(id, name) {
-        const next = spaces.map((s) => (s.id === id ? { ...s, name: name.trim() || s.name } : s));
+        const latest = listSpaces(app);
+        const next = latest.map((s) => (s.id === id ? { ...s, name: name.trim() || s.name } : s));
         saveSpaces(app, next);
         setSpaces(next);
+      },
+      remove(id) {
+        const latest = listSpaces(app);
+        const current = getCurrentSpace(app) ?? space;
+        const { spaces: nextSpaces, current: newCurrent } = removeSpaceEntry(latest, current, id, () => ({
+          id: newId(),
+          name: defaultSpaceName,
+        }));
+        saveSpaces(app, nextSpaces);
+        setSpaces(nextSpaces);
+
+        if (newCurrent !== current) {
+          setCurrentSpace(app, newCurrent);
+          setValue(null);
+          setSpace(newCurrent);
+        }
+
+        try {
+          indexedDB.deleteDatabase(`afterlife-${app}-${id}`);
+        } catch {
+          /* ignore */
+        }
       },
     }),
     [app, space, spaces, defaultSpaceName],

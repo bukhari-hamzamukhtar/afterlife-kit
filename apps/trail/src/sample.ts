@@ -32,8 +32,7 @@ export const SAMPLE_AREA: LngLat[] = [
  * Every party member gets a real key pair and every check-in is genuinely signed, so the sample exercises the same
  * verification path as real use. You are one of the hikers.
  */
-export async function loadSample(put: Put, me: Identity) {
-  const now = Date.now();
+export async function loadSample(put: Put, me: Identity, now = Date.now()) {
   const M = 60_000;
   await put("settings", "trip", { name: "Blackwood Ridge Loop", area: SAMPLE_AREA as unknown as Json });
   // Optional demo role: "overdue" makes *this phone* the late hiker, so a real check-in from it clears the alarm.

@@ -22,7 +22,7 @@ export { createStore, type Store } from "./store/store";
 export { createSyncEngine, type SyncEngine, type SyncStatus, type SyncState } from "./sync/engine";
 export { httpRelay, memoryRelay, type RelayAdapter, type PullResult } from "./sync/relay";
 export { tabChannel, type TabSync } from "./sync/tabs";
-export { resolveSpace, isValidSpace, listSpaces, type SpaceEntry } from "./sync/space";
+export { resolveSpace, isValidSpace, listSpaces, saveSpaces, setCurrentSpace, openedFromLink, getCurrentSpace, removeSpaceEntry, decideOnOpen, type SpaceEntry, type OpenDecision } from "./sync/space";
 
 // React
 export { AfterlifeProvider, useAfterlife, useCollection, useDoc, useMutate, useSyncStatus, useOnline, useSpaces, type AfterlifeProviderProps, type SpacesApi } from "./react/provider";
@@ -30,7 +30,9 @@ export { GhostModeBanner, SyncPill, ShareSpace } from "./react/status";
 export { Wisp } from "./react/Wisp";
 export { Atmosphere, Fab, PageTransition, Sheet, Segmented, TabBar, EmptyState, StaggerList, ToastProvider, useToast, CountUp, Summoning } from "./react/ui";
 export { useRoute, navigate, match } from "./react/router";export { ThemeToggle, useTheme, setThemeMode, type ThemeMode } from "./react/theme";
-export { SpaceSwitcher } from "./react/spaces";
+export { SpaceSwitcher, type SpaceAction } from "./react/spaces";
+export { usePractice, type PracticeOptions } from "./react/practice";
+export { Tour, type TourStep, type TourProps } from "./react/tour";
 export { Bat } from "./react/Bat";
 export { Mascot, MascotProvider, ScareTransitions, ScareAlarm, BatSwarm, triggerScare, type ScareCharacter } from "./react/scare";
 export type { WispMood, WispProps } from "./react/Wisp";
