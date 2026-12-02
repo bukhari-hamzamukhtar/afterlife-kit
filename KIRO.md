@@ -213,6 +213,11 @@ assertion) and a label collision in the trail profile. Review caught one wrong i
 The Stop typecheck hook mattered most in headless mode. The agent could not declare a task done while the types
 were broken.
 
+A correction, found on 2 December while validating every file in `.kiro/`: the matchers in `run-kit-tests.json` and
+`keep-app-boundary.json` contained `\.`, an escape JSON does not allow, so Kiro could not load those two hooks until
+they were fixed that day. The other three always parsed. The kit's tests still ran in every implementation phase,
+because the `spec-implementer` agent must run the tests and the typecheck before it stops.
+
 ## What surprised us
 - Headless V3 runs worked through entire spec phases unattended.
 - Cheap models are very capable when the design leaves nothing to guess. They are weak at noticing missing

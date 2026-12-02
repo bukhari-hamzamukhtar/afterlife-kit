@@ -5,7 +5,7 @@
       "name": "run-kit-tests-on-save",
       "description": "When the agent saves a kit source or test file, run the unit and property-based tests so a broken merge law is caught immediately.",
       "trigger": "PostFileSave",
-      "matcher": "packages[\\/]afterlife[\\/](src|test)[\\/].*\.ts$",
+      "matcher": "packages[\\/]afterlife[\\/](src|test)[\\/].*\\.ts$",
       "action": { "type": "command", "command": "npm test --silent" },
       "timeout": 120
     }
