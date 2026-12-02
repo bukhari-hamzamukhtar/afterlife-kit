@@ -107,6 +107,10 @@ npm run dev:trail      # http://localhost:5174
 Deploy each app to Vercel with its root directory set to `apps/<name>` and a Vercel Blob store connected
 (this provides `BLOB_READ_WRITE_TOKEN`). Without the relay, the apps still work fully offline on one device.
 
+## A Kiro Crew app: Afterlife Watch
+
+[Afterlife Watch](https://github.com/bukhari-hamzamukhtar/afterlife-watch), started on 2 December 2026 in its own repository, brings Ghost Trail's deadline rules (grace windows that fit each leg, late arrivals that push the next deadline back, the help and turned-back states, and the search ring) to an always-on personal agent in Kiro Crew. You tell your Crew your route. It notices a check-in that never came, even when your phone is dead, and alerts your family's Discord, Slack or ntfy chat. The owner gets the same alerts in Kiro Crew's notification bell.
+
 ## How Kiro built this
 
 See [`.kiro/`](.kiro): steering docs, four specs (`sync-core`, `ghost-trail`, `practice-tour` and `ledger`: requirements in EARS, designs with

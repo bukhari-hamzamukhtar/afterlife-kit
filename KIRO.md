@@ -158,6 +158,9 @@ The cause was a gap in the spec: the design did not state the deep-link formats,
 
 Review also corrected one line of the Ledger design by hand: the comment saying `LangCode` is imported from `@afterlife/kit`.
 
+## A Kiro Crew app, built the same way
+[Afterlife Watch](https://github.com/bukhari-hamzamukhtar/afterlife-watch) is a Kiro Crew app in its own repository. Kiro's agents wrote all of its code in 23 headless Kiro CLI runs, spec-first: steering, then a spec with 11 EARS requirements, 79 acceptance criteria and 14 correctness properties, then 238 tests, 45 of them Hypothesis properties. Its spec-skeptic's properties caught 5 bugs in Kiro's first implementation. Running it on a real Kiro Crew 0.14.0 gateway surfaced 4 integration bugs, each fixed by Kiro with a regression test. The details are in [that repository's KIRO.md](https://github.com/bukhari-hamzamukhtar/afterlife-watch/blob/main/KIRO.md).
+
 ## Custom agents: least privilege and a skeptic
 
 ### `spec-implementer`
