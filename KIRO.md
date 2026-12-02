@@ -129,6 +129,16 @@ faster. Above the model's critical gradient (about 14Â°; Wood et al. report 14â€
 beats a steep one. That is why trails switchback. Property 18 now carries that limit, and a test pins the switchback
 case.
 
+## A third spec: practice data and a guided tour
+Data that lives on the device made demos go stale: a sample loaded days earlier reopened with days-old times, and
+nothing could delete it. `specs/practice-tour` moved the fix into the kit, so both apps get it. Its five
+requirements are: delete a space, an obvious space button, practice spaces, a skippable guided tour, and practice
+data that is never stale. They became three pure functions in `sync/space.ts`, a `usePractice` hook, a `Tour`
+component and seven properties (`spaces.property.test.ts`, plus one practice property in each app). Kiro implemented it
+in four headless phases through `spec-implementer`: the kit first, then both apps in parallel, each run limited to
+its own files. Review then caught a missing `useMemo` dependency that would have left the space list stale
+after a rename, and a tour that kept the previous card's spotlight.
+
 ## Custom agents: least privilege and a skeptic
 
 ### `spec-implementer`

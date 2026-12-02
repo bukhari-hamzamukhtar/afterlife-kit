@@ -33,7 +33,7 @@ source of truth, and the network is optional.**
 | `store/` | IndexedDB operation log + instant in-memory view. Every write is local and synchronous to the user |
 | `sync/` | Outbox, push/pull with backoff, `online`-event resync, cross-tab BroadcastChannel |
 | `server/` | A ~100-line stateless relay for Vercel Functions + Vercel Blob. Free tier is enough |
-| `react/` | `useCollection`, `useDoc`, `useMutate`, `useSyncStatus`, `useSpaces` hooks + UI kit: Ghost Mode banner, sync pill, QR device-linking, space switcher, light/dark theme, sheets, page transitions, jump-scare transitions and alarms, and a swappable mascot slot |
+| `react/` | `useCollection`, `useDoc`, `useMutate`, `useSyncStatus`, `useSpaces` hooks + UI kit: Ghost Mode banner, sync pill, QR device-linking, a space sheet (switch, rename, delete), disposable practice spaces, a spotlight tour, light/dark theme, sheets, page transitions, jump-scare transitions and alarms, and a swappable mascot slot |
 
 An app built on the kit is just **a schema, some screens, a theme and some copy.** No sync code.
 
@@ -45,10 +45,15 @@ monthly collection. Snap a **photo of the receipt** on any entry (compressed on-
 **Reminders** go out through SMS/iMessage, WhatsApp, Telegram, Viber, LINE, WeChat, Messenger or email, written in the
 customer's language: the app ships in 10 languages (English, Spanish, Portuguese, French, Arabic, Hindi, Urdu,
 Indonesian, Swahili, Chinese), and Arabic and Urdu flip the whole UI right-to-left. Link a helper's phone with a QR code;
-both can write offline and the books still agree.
+both can write offline and the books still agree. Every visit opens a fresh practice shop with a six-card tour,
+in all 10 languages.
 
 ### 2. Ghost Trail (`apps/trail`)
 Safety check-ins for groups in places with no signal: hikers, field teams, search volunteers.
+
+**Try it in a minute.** Every visit opens a fresh practice trip on Mount Rainier (real terrain, made-up hikers,
+every time relative to now) with a skippable eight-card tour. The yellow **+** beside the trip name lists your
+trips: open, rename or delete one, import another fresh practice trip, or replay the tour.
 
 - **Plan on a real map.** Locate yourself, draw the trip's boundary on a MapLibre topo map, and lock it: every tile
   inside (zoom 11–16) is downloaded into the PWA cache, so the map works with zero bars. Tap the map to drop
@@ -86,7 +91,7 @@ page transitions with a rotating cast, and a sound engine that synthesizes every
 (no audio files).
 
 ### Two apps, one kit
-Same storage, sync, relay, spaces, Ghost Mode, share links, theming and transitions. Different domain, data model,
+Same storage, sync, relay, spaces, practice data, guided tour, Ghost Mode, share links, theming and transitions. Different domain, data model,
 screens, mascot (Wisp the ghost vs. Nyx the bat), typeface, palette and jump-scare. Both have light and dark modes,
 a desktop layout, and multiple spaces (shops / trips) per device.
 
@@ -94,7 +99,7 @@ a desktop layout, and multiple spaces (shops / trips) per device.
 
 ```bash
 npm install
-npm test               # 61 unit + fast-check property tests (22 kit + 39 Ghost Trail)
+npm test               # 68 unit + fast-check property tests (27 kit + 40 Ghost Trail + 1 Ledger)
 npm run dev:ledger     # http://localhost:5173
 npm run dev:trail      # http://localhost:5174
 ```
@@ -104,7 +109,7 @@ Deploy each app to Vercel with its root directory set to `apps/<name>` and a Ver
 
 ## How Kiro built this
 
-See [`.kiro/`](.kiro): steering docs, two specs (`sync-core` and `ghost-trail`: requirements in EARS, designs with
+See [`.kiro/`](.kiro): steering docs, three specs (`sync-core`, `ghost-trail` and `practice-tour`: requirements in EARS, designs with
 correctness properties, tasks), custom agents (`spec-implementer` for least-privilege headless runs, `spec-skeptic` for
 properties written from requirements with no access to the code), and hooks that run the property tests on save,
 typecheck before the agent stops, block secrets, guard the skeleton/app boundary and call the skeptic when
