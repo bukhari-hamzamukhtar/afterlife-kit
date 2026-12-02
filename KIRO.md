@@ -10,9 +10,12 @@ This project was built spec-first with Kiro. Everything referenced here is in [`
 - **Kiro IDE.** Used to review the spec documents, step through `tasks.md`, and inspect the hooks.
 - **Models.** Cheap, fast models handled implementation (Qwen3 Coder Next at 0.05× credits, MiniMax M2.5 at 0.25×).
   Requirements and design were written first, so the cheap models never had to make architectural decisions.
-- **Custom agents.** Two live in [`.kiro/agents/`](.kiro/agents): `spec-implementer`, which runs one spec phase with
-  least-privilege permissions, and `spec-skeptic`, which writes properties from the requirements without being able
-  to read the code. Both are described [below](#custom-agents-least-privilege-and-a-skeptic).
+- **Custom agents.** Five live in [`.kiro/agents/`](.kiro/agents):
+  - `spec-implementer`: runs one spec phase with least-privilege permissions (described [below](#custom-agents-least-privilege-and-a-skeptic))
+  - `spec-skeptic`: writes properties from requirements without reading the code (described [below](#custom-agents-least-privilege-and-a-skeptic))
+  - `spec-writer`: reads the code it documents, writes only under `.kiro/specs`, has no shell
+  - `docs-writer`: writes only `KIRO.md` and `README.md`, has no shell
+  - `live-scout`: walks the deployed apps through Playwright, in an isolated headless browser, and writes only to `reports/`. Every browser action asks for approval, so it runs interactively (`kiro-cli chat --agent live-scout`).
 
 ## The bugs, in one table
 Every bug below passed the tests written alongside the code. Each failed a property written from the spec.
@@ -139,6 +142,22 @@ in four headless phases through `spec-implementer`: the kit first, then both app
 its own files. Review then caught a missing `useMemo` dependency that would have left the space list stale
 after a rename, and a tour that kept the previous card's spotlight.
 
+## A fourth spec, written from the shipped app
+`specs/ledger` (requirements.md, design.md, tasks.md) was written by the `spec-writer` agent from the shipped Ledger After Dark app, to pin its behaviour with properties. No production code changed: a fingerprint of `apps/ledger/src`, `apps/trail/src` and `packages/afterlife/src` is identical before and after.
+
+The `spec-skeptic` agent then wrote the Ledger properties without being able to read `apps/ledger/src`: L1 in `apps/ledger/test/reminders.property.test.ts`, and L2 to L5 in `apps/ledger/test/channels.property.test.ts` (L3 is two tests, WhatsApp and SMS). `npm test -w ledger` now reports 3 test files and 7 tests passing (6 from the skeptic, plus the existing practice property).
+
+Its first run wrote nothing: its rules denied reading the source but had no rule allowing `.kiro/specs`, and in a headless run a read that no rule allows counts as "ask", which is refused. An explicit read rule for `.kiro/specs` and the test folders fixed it.
+
+Review of its first version found three defects, all in the tests and none in the app:
+- L4 passed a message as the second argument of Vitest's `toHaveProperty`, which reads it as the expected value, so the check could never pass;
+- L5 required an open URL on every channel, instead of only on channels whose link returns null;
+- L3's WhatsApp check matched a URL shape the app never produces, so it passed without checking anything.
+
+The cause was a gap in the spec: the design did not state the deep-link formats, so the skeptic had to guess them. Kiro's `spec-writer` added a table of the exact formats to `design.md`, and the skeptic fixed its tests in two review rounds. In the second round, L3 compared the URL's phone part exactly instead of after stripping non-digits, and L5 required a non-empty open URL.
+
+Review also corrected one line of the Ledger design by hand: the comment saying `LangCode` is imported from `@afterlife/kit`.
+
 ## Custom agents: least privilege and a skeptic
 
 ### `spec-implementer`
@@ -157,6 +176,15 @@ their unit tests still fail a property test. All five bugs above are cases of it
 contract, writes properties that check each acceptance criterion against an oracle built from the sentence, and is told
 never to weaken a failing property. The `spec-skeptic-on-requirements` hook calls it whenever a `requirements.md`
 changes.
+
+### `spec-writer`
+Reads the code it documents, writes only under `.kiro/specs`, has no shell. Used to write `specs/ledger` from the shipped Ledger After Dark app.
+
+### `docs-writer`
+Writes only `KIRO.md` and `README.md`, has no shell. This agent wrote the update that added the fourth spec and the three new agents to the documentation.
+
+### `live-scout`
+Walks the deployed apps through the Playwright MCP server, in an isolated headless browser, and writes only to `reports/`. Every browser action asks for approval, so it runs interactively (`kiro-cli chat --agent live-scout`).
 
 ## Credits: spending a small budget well
 Kiro's free tier is a small budget, so every headless run got one spec phase, the cheapest capable model, and a

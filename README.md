@@ -109,9 +109,10 @@ Deploy each app to Vercel with its root directory set to `apps/<name>` and a Ver
 
 ## How Kiro built this
 
-See [`.kiro/`](.kiro): steering docs, three specs (`sync-core`, `ghost-trail` and `practice-tour`: requirements in EARS, designs with
+See [`.kiro/`](.kiro): steering docs, four specs (`sync-core`, `ghost-trail`, `practice-tour` and `ledger`: requirements in EARS, designs with
 correctness properties, tasks), custom agents (`spec-implementer` for least-privilege headless runs, `spec-skeptic` for
-properties written from requirements with no access to the code), and hooks that run the property tests on save,
+properties written from requirements with no access to the code, `spec-writer` to document shipped code, `docs-writer` to
+update KIRO.md and README.md, `live-scout` to walk deployed apps in an isolated browser), and hooks that run the property tests on save,
 typecheck before the agent stops, block secrets, guard the skeleton/app boundary and call the skeptic when
 requirements change. The full write-up is in [KIRO.md](KIRO.md).
 

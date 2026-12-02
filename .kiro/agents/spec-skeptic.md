@@ -8,6 +8,9 @@ permissions:
     - capability: fs_read
       match: ["apps/*/src/**", "packages/*/src/**", "apps/trail/test/terrain.property.test.ts"]
       effect: deny
+    - capability: fs_read
+      match: [".kiro/specs/**", ".kiro/steering/**", "apps/*/test/**", "packages/*/test/**", "apps/*/package.json"]
+      effect: allow
     - capability: fs_write
       match: ["apps/*/src/**", "packages/*/src/**", ".kiro/**"]
       effect: deny
